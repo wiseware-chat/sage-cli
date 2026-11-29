@@ -6,7 +6,7 @@ Code, the Claude desktop app, Cowork) and ChatGPT (Codex in the desktop app
 and the Codex CLI). Point it at a folder of Markdown (notes, an Obsidian
 vault, a Sage drive) and the agent can search it, follow its links, query
 its frontmatter as data and check it, with every answer as JSON. The current
-release is `v0.1.0-d7e8ac2`.
+release is `v0.1.0-a6cbda7`.
 
 `sage` runs on **macOS (Apple silicon) and Linux** (x86_64 and arm64). Windows
 is not supported yet; under WSL, the Linux build works.
@@ -313,7 +313,7 @@ which `xattr -d com.apple.quarantine sage-darwin-arm64` releases.
 ## The binaries on their own
 
 ```sh
-base=https://github.com/wiseware-chat/sage-cli/releases/download/v0.1.0-d7e8ac2
+base=https://github.com/wiseware-chat/sage-cli/releases/download/v0.1.0-a6cbda7
 curl -fsSL -O "$base/sage-darwin-arm64" -O "$base/SHA256SUMS"
 shasum -a 256 -c SHA256SUMS --ignore-missing
 chmod +x sage-darwin-arm64 && mv sage-darwin-arm64 ~/.local/bin/sage
@@ -326,7 +326,10 @@ chmod +x sage-darwin-arm64 && mv sage-darwin-arm64 ~/.local/bin/sage
 - The index: one SQLite database per drive in your user cache directory
   (`--db` chooses another file, `SAGE_INDEX_CACHE` another folder). It is
   rebuilt from the Markdown, so deleting it loses nothing.
-- `sage render` writes rendered pages to the drive's `dist/` folder.
+- `sage render` writes rendered pages to the drive's `dist/` folder;
+  `sage render --html` writes them as a wiki to browse, opened at
+  `dist/index.html`, with backlinks, type and tag pages and a search;
+  `sage serve` serves that wiki on 127.0.0.1 and re-renders it on every edit.
 - `sage new` and your edits are the only writes to the drive itself.
 
 Sage's source is at gitlab.com/wiseware-chat/sage; this repository is written

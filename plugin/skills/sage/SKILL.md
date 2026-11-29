@@ -25,8 +25,9 @@ folders it can write. The first call still needs the network.
 - In a folder of drives: `sage drives` lists each drive with its id, summary,
   record types and size. Pick the drive from its summary.
 - In a drive (a folder with `.sage/drive.yaml`): `sage drive` gives the record
-  types with their required fields, the named queries, the rules and the
-  drive's `guide.md`, which says how the drive is meant to be worked. Read it
+  types with their required fields, the named queries, the rules, the logic
+  operations and the drive's `guide.md`, which says how the drive is meant
+  to be worked. Read it
   before editing records. `sage drive --type TYPE` lists every field of a type.
 - From elsewhere, name the drive: `sage --drive <id|dir> ...`.
 
@@ -173,11 +174,16 @@ wants record types, templates, rules or queries; there is no `init` command.
 - `sage links DOC` (`--in` for backlinks, `--related` for neighbours).
 - `sage query NAME` runs a named query of the drive.
 - `sage sql 'SELECT ...'` for anything else, read-only.
+- `sage reason NAME ARGS` runs an operation of the drive's logic
+  (`.sage/logic`, listed by `sage drive`): conflicts between requirements,
+  the decision a policy makes, the tests a change breaks. `sage reason
+  'GOAL'` asks Prolog directly over the records (`record/2`, `field/3`,
+  `link/2`). The first call fetches the engine, ~4 MB.
 
 ## Writing
 
 Before writing records by hand or changing anything under `.sage/` (types,
-schemas, templates, folders, rules, queries, relations), read
+schemas, templates, folders, rules, queries, relations, logic), read
 `${CLAUDE_SKILL_DIR}/drives.md`: the exact format, CEL, links, the check's
 findings and the mistakes that are easy to make. Unknown keys in `.sage/` are
 ignored silently, so guessing the grammar fails quietly.
@@ -187,8 +193,14 @@ ignored silently, so guessing the grammar fails quietly.
   The value is YAML: a list field takes `--set 'profiles=[wetten]'`, since
   `--set profiles=wetten` writes a string; `--set 'n="2"'` keeps a string.
 - After editing records, `sage check [PATHS]` is the gate: fix its errors
-  before calling the work done (`--strict` also fails on warnings).
-- `sage render` writes the pages, rendered for reading, to `dist/`.
+  before calling the work done (`--strict` also fails on warnings). In a
+  drive with logic checks, `sage check --logic` adds them; each finding
+  names its sources and often a counterexample and a question to put to the
+  user.
+- `sage render` writes the pages, rendered for reading, to `dist/`;
+  `--html` writes them as a browsable wiki of HTML pages instead
+  (`dist/index.html`); `sage serve` serves it on 127.0.0.1 and re-renders it
+  on every edit, until stopped.
 
 A `notes` list in the output says what the command could not do or what is
 left, such as the required fields a new record still lacks as `--set` flags;

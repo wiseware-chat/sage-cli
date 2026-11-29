@@ -43,46 +43,79 @@ else
 fi
 bin=$cache/$tag/$asset
 
-if [ ! -x "$bin" ]; then
-  want=$(awk -v f="$asset" '$2 == f || $2 == "*" f { print $1 }' "$release/SHA256SUMS")
-  [ -n "$want" ] || fail "$release/SHA256SUMS has no digest for $asset"
-  mkdir -p "$cache/$tag"
-  part=$(mktemp "$cache/$tag/.$asset.XXXXXX")
-  trap 'rm -f "$part"' EXIT
-  printf 'sage plugin: fetching %s %s from github.com/%s\n' "$asset" "$tag" "$repo" >&2
+# fetch ASSET FILE: the asset of the pinned release into FILE, checked
+# against the digest the plugin carries.
+fetch() {
+  want=$(awk -v f="$1" '$2 == f || $2 == "*" f { print $1 }' "$release/SHA256SUMS")
+  [ -n "$want" ] || fail "$release/SHA256SUMS has no digest for $1"
+  printf 'sage plugin: fetching %s %s from github.com/%s\n' "$1" "$tag" "$repo" >&2
   # The public download URL first; gh's login or a token from the environment
   # when the repository is not public.
   if command -v curl >/dev/null 2>&1 &&
-    curl -fsSL "https://github.com/$repo/releases/download/$tag/$asset" -o "$part" 2>/dev/null; then
+    curl -fsSL "https://github.com/$repo/releases/download/$tag/$1" -o "$2" 2>/dev/null; then
     :
   elif command -v wget >/dev/null 2>&1 &&
-    wget -qO "$part" "https://github.com/$repo/releases/download/$tag/$asset" 2>/dev/null; then
+    wget -qO "$2" "https://github.com/$repo/releases/download/$tag/$1" 2>/dev/null; then
     :
-  elif command -v gh >/dev/null 2>&1 && gh release download "$tag" -R "$repo" -p "$asset" -O - > "$part" 2>/dev/null; then
+  elif command -v gh >/dev/null 2>&1 && gh release download "$tag" -R "$repo" -p "$1" -O - > "$2" 2>/dev/null; then
     :
   else
     token=${GH_TOKEN:-${GITHUB_TOKEN:-}}
-    [ -n "$token" ] || fail "cannot fetch $asset from github.com/$repo: is the network reachable? (for a private repository, sign in with \`gh auth login\` or set GH_TOKEN)"
-    command -v curl >/dev/null 2>&1 || fail "curl is required to fetch $asset"
+    [ -n "$token" ] || fail "cannot fetch $1 from github.com/$repo: is the network reachable? (for a private repository, sign in with \`gh auth login\` or set GH_TOKEN)"
+    command -v curl >/dev/null 2>&1 || fail "curl is required to fetch $1"
     api=https://api.github.com/repos/$repo
     id=$(curl -fsSL -H "Authorization: Bearer $token" "$api/releases/tags/$tag" |
-      tr ',{' '\n\n' | awk -v f="\"$asset\"" '
+      tr ',{' '\n\n' | awk -v f="\"$1\"" '
         /"url":/ && /\/releases\/assets\// { gsub(/.*\/assets\/|"/, ""); id = $0 }
         /"name":/ && index($0, f) { print id; exit }') ||
       fail "cannot read release $tag of $repo"
-    [ -n "$id" ] || fail "release $tag of $repo has no $asset"
+    [ -n "$id" ] || fail "release $tag of $repo has no $1"
     curl -fsSL -H "Authorization: Bearer $token" -H 'Accept: application/octet-stream' \
-      "$api/releases/assets/$id" > "$part" || fail "cannot download $asset"
+      "$api/releases/assets/$id" > "$2" || fail "cannot download $1"
   fi
   if command -v sha256sum >/dev/null 2>&1; then
-    got=$(sha256sum "$part" | awk '{print $1}')
+    got=$(sha256sum "$2" | awk '{print $1}')
   else
-    got=$(shasum -a 256 "$part" | awk '{print $1}')
+    got=$(shasum -a 256 "$2" | awk '{print $1}')
   fi
-  [ "$got" = "$want" ] || fail "$asset from $tag has digest $got, the plugin expects $want"
+  [ "$got" = "$want" ] || fail "$1 from $tag has digest $got, the plugin expects $want"
+}
+
+if [ ! -x "$bin" ]; then
+  mkdir -p "$cache/$tag"
+  part=$(mktemp "$cache/$tag/.$asset.XXXXXX")
+  trap 'rm -f "$part"' EXIT
+  fetch "$asset" "$part"
   chmod 755 "$part"
   mv -f "$part" "$bin"
   trap - EXIT
 fi
+
+# sage reason, sage facts and sage check --logic run sage-reason, which comes
+# with the SWI-Prolog it runs as one archive: fetched the first time one of
+# them runs, so that other commands download nothing more.
+for word in "$@"; do
+  case $word in
+    reason|facts|--logic)
+      if [ -z "${SAGE_REASON:-}" ]; then
+        reason=$cache/$tag/sage-reason-$os-$arch
+        if [ ! -x "$reason/sage-reason" ]; then
+          part=$(mktemp "$cache/$tag/.sage-reason.XXXXXX")
+          trap 'rm -rf "$part" "$part.d"' EXIT
+          fetch "sage-reason-$os-$arch.tar.gz" "$part"
+          mkdir "$part.d"
+          tar -xzf "$part" -C "$part.d" || fail "cannot unpack sage-reason-$os-$arch.tar.gz"
+          rm -rf "$reason"
+          mv "$part.d" "$reason"
+          rm -f "$part"
+          trap - EXIT
+        fi
+        SAGE_REASON=$reason/sage-reason
+        export SAGE_REASON
+      fi
+      break
+      ;;
+  esac
+done
 
 exec "$bin" "$@"

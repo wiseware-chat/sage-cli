@@ -206,6 +206,49 @@ reach: {type: ticket, outgoing: depends_on, closure: true, where: '!r.closed'}
 A named set (`for: {relation: blocked}` or a leaf's `relation: blocked`). The
 id, the file stem, takes letters, digits and `_` only.
 
+## Logic: `.sage/logic/*.md`
+
+The drive's Prolog, which `sage reason` and `sage check --logic` run
+(SWI-Prolog). Each file's ```` ```prolog ```` blocks are loaded together, in
+file-name order. With frontmatter, a file is an operation named after it:
+
+```markdown
+---
+summary: "what a change request alters"
+goal: "change(Change, From, To)"
+params: [Change]
+---
+```
+
+`sage reason diff CR-7` binds `Change` to `'CR-7'` and prints every answer.
+A check adds `check: error | warn | info`, takes no params, and binds
+`Finding` to a `Key-Value` list: `message` (required), `sources` (record
+ids; the first gives the path), `line`, `kind`, `counterexample`, `question`.
+A file without frontmatter is library code.
+
+Facts from the index: `record(Id, Type)`, `field(Id, Key, Value)`,
+`link(From, To)`, `located(Id, Path)`, and `record_clause(Id, Line, Clause)`
+for each clause written in a record's ```` ```prolog ```` block.
+`consult_records([Id, ...])` makes those records' clauses run, and only
+those; a requirement's translation belongs in its record, next to its prose.
+
+- Loaded already: lists, apply, pairs, assoc, ordsets, error, clpfd (`#>`,
+  `in`, `label`), dif, aggregate, yall, solution_sequences.
+  `:- use_module(library(L))` also loads clpb, ugraphs, rbtrees, nb_set,
+  occurs, terms, dcg/basics and dcg/high_order, and nothing else.
+- Refused: files, processes, the OS, flags, operators, module calls
+  (`m:goal`) and the loader. A refused or unparsable clause is a
+  `logic-load` finding at its line; the rest still loads.
+- `\+` is sound only on ground goals: generate first, then negate.
+- Prolog runs in order: a rule that recurses (approve in rank order) tests
+  its order before the recursive call, or it loops; `--fuel` stops it.
+- `//` is integer division; `-->` grammar rules work.
+- Facts are ground: `field(Id, amount, A), A #> 25` reads a number, a
+  string field is an atom.
+
+`sage reason --list` lists the operations, `sage facts --record ID` shows
+what Prolog sees of a record.
+
 ## CEL
 
 Rules, queries and relations compile CEL to SQL over the index; folders run
@@ -254,6 +297,7 @@ matters.
 | `embed-dangling`, `embed-cycle`, `embed-invalid` | an embed or query embed fails |
 | `orphan`, `outside-index` | information only |
 | a rule's name | that rule, at its severity |
+| `logic:NAME`, `logic-load` | with `--logic`: a logic check's answers; drive code that did not load |
 
 ## Working a drive
 

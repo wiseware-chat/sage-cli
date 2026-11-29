@@ -1,17 +1,22 @@
 #!/bin/sh
-# Installs the sage CLI v0.1.0-d7e8ac2 from github.com/wiseware-chat/sage-cli into ~/.local/bin
+# Installs the sage CLI v0.1.0-a6cbda7 from github.com/wiseware-chat/sage-cli into ~/.local/bin
 # (SAGE_INSTALL_DIR chooses another folder) and, when Claude Code is on PATH,
 # adds the plugin's marketplace and installs the plugin. With Codex on PATH it
 # says how to add the plugin there.
 #
 #   curl -fsSL https://raw.githubusercontent.com/wiseware-chat/sage-cli/main/install.sh | sh
 #
+# sage-reason, which answers `sage reason` and `sage check --logic`, comes
+# with the SWI-Prolog it runs, unpacked into ~/.local/lib/sage/reason
+# (SAGE_LIB_DIR chooses another folder) and linked beside sage;
+# SAGE_NO_REASON=1 skips it.
+#
 # SAGE_NO_PLUGIN=1 skips the plugin. SAGE_EVAL=1 also installs sage-eval,
 # the eval runner, and sagent, Sage's agent, which its claude agent runs.
 set -eu
 
 repo=wiseware-chat/sage-cli
-tag=v0.1.0-d7e8ac2
+tag=v0.1.0-a6cbda7
 dir=${SAGE_INSTALL_DIR:-${HOME:?HOME is not set}/.local/bin}
 
 say() { printf 'sage install: %s\n' "$*" >&2; }
@@ -57,23 +62,42 @@ fetch() {
     "$api/releases/assets/$id" -o "$tmp/$1" || fail "cannot download $1"
 }
 
+# One asset into $tmp, checked against SHA256SUMS.
+fetch_checked() {
+  say "fetching $1 $tag from github.com/$repo"
+  fetch "$1"
+  want=$(awk -v f="$1" '$2 == f { print $1 }' "$tmp/SHA256SUMS")
+  if command -v sha256sum >/dev/null 2>&1; then
+    got=$(sha256sum "$tmp/$1" | awk '{print $1}')
+  else
+    got=$(shasum -a 256 "$tmp/$1" | awk '{print $1}')
+  fi
+  [ -n "$want" ] && [ "$got" = "$want" ] || fail "$1 has digest $got, SHA256SUMS says ${want:-nothing}"
+}
+
 fetch SHA256SUMS
 mkdir -p "$dir"
 for bin in $bins; do
   asset=$bin-$os-$arch
-  say "fetching $asset $tag from github.com/$repo"
-  fetch "$asset"
-  want=$(awk -v f="$asset" '$2 == f { print $1 }' "$tmp/SHA256SUMS")
-  if command -v sha256sum >/dev/null 2>&1; then
-    got=$(sha256sum "$tmp/$asset" | awk '{print $1}')
-  else
-    got=$(shasum -a 256 "$tmp/$asset" | awk '{print $1}')
-  fi
-  [ -n "$want" ] && [ "$got" = "$want" ] || fail "$asset has digest $got, SHA256SUMS says ${want:-nothing}"
+  fetch_checked "$asset"
   chmod 755 "$tmp/$asset"
   mv -f "$tmp/$asset" "$dir/$bin"
 done
 say "installed $("$dir/sage" --version) as $dir/sage"
+
+if [ "${SAGE_NO_REASON:-}" != 1 ]; then
+  asset=sage-reason-$os-$arch.tar.gz
+  fetch_checked "$asset"
+  lib=${SAGE_LIB_DIR:-$HOME/.local/lib/sage}
+  mkdir -p "$lib"
+  rm -rf "$lib/reason.new"
+  mkdir "$lib/reason.new"
+  tar -xzf "$tmp/$asset" -C "$lib/reason.new" || fail "cannot unpack $asset"
+  rm -rf "$lib/reason"
+  mv "$lib/reason.new" "$lib/reason"
+  ln -sf "$lib/reason/sage-reason" "$dir/sage-reason"
+  say "installed sage-reason and its SWI-Prolog in $lib/reason, linked as $dir/sage-reason"
+fi
 case " $bins " in
   *" sage-eval "*) say "installed sage-eval and sagent beside it; sage-eval also needs nono (https://nono.sh)" ;;
 esac
