@@ -12,7 +12,8 @@ folder of this SKILL.md (written `sage` below; a shell variable such as
 `sage="${CLAUDE_SKILL_DIR}/scripts/sage"` and then `"$sage" drive` saves
 repeating it). The first call downloads the pinned build from GitHub into
 `~/.cache/sage/plugin`, which needs network access once;
-`SAGE_CLI=/path/to/sage` runs a local build instead. Builds exist for macOS on
+`SAGE_CLI=/path/to/sage` runs a local build instead, and `sage reason` then
+uses the `sage-reason` beside that build or the one `SAGE_REASON` names. Builds exist for macOS on
 Apple silicon and Linux (x86_64, arm64); Windows is not supported yet.
 
 In a sandbox that allows writes only in the workspace, as Codex's does, `sage`
@@ -178,7 +179,11 @@ wants record types, templates, rules or queries; there is no `init` command.
   (`.sage/logic`, listed by `sage drive`): conflicts between requirements,
   the decision a policy makes, the tests a change breaks. `sage reason
   'GOAL'` asks Prolog directly over the records (`record/2`, `field/3`,
-  `link/2`). The first call fetches the engine, ~4 MB.
+  `link/2`). The first call fetches the engine, `sage-reason` with the
+  Prolog engine it runs (~4 MB), into the same cache as `sage`; there is
+  nothing to install and no need to call `sage-reason` directly. If a call
+  reports that `sage-reason` is not installed, as it can with `SAGE_CLI`, pass
+  the error's install steps to the user rather than installing it yourself.
 
 ## Writing
 

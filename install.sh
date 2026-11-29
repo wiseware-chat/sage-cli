@@ -1,5 +1,5 @@
 #!/bin/sh
-# Installs the sage CLI v0.1.0-a6cbda7 from github.com/wiseware-chat/sage-cli into ~/.local/bin
+# Installs the sage CLI v0.1.0-aadce46 from github.com/wiseware-chat/sage-cli into ~/.local/bin
 # (SAGE_INSTALL_DIR chooses another folder) and, when Claude Code is on PATH,
 # adds the plugin's marketplace and installs the plugin. With Codex on PATH it
 # says how to add the plugin there.
@@ -7,7 +7,7 @@
 #   curl -fsSL https://raw.githubusercontent.com/wiseware-chat/sage-cli/main/install.sh | sh
 #
 # sage-reason, which answers `sage reason` and `sage check --logic`, comes
-# with the SWI-Prolog it runs, unpacked into ~/.local/lib/sage/reason
+# with the Prolog engine it runs, unpacked into ~/.local/lib/sage/reason
 # (SAGE_LIB_DIR chooses another folder) and linked beside sage;
 # SAGE_NO_REASON=1 skips it.
 #
@@ -16,7 +16,7 @@
 set -eu
 
 repo=wiseware-chat/sage-cli
-tag=v0.1.0-a6cbda7
+tag=v0.1.0-aadce46
 dir=${SAGE_INSTALL_DIR:-${HOME:?HOME is not set}/.local/bin}
 
 say() { printf 'sage install: %s\n' "$*" >&2; }
@@ -96,7 +96,7 @@ if [ "${SAGE_NO_REASON:-}" != 1 ]; then
   rm -rf "$lib/reason"
   mv "$lib/reason.new" "$lib/reason"
   ln -sf "$lib/reason/sage-reason" "$dir/sage-reason"
-  say "installed sage-reason and its SWI-Prolog in $lib/reason, linked as $dir/sage-reason"
+  say "installed sage-reason and its engine in $lib/reason, linked as $dir/sage-reason"
 fi
 case " $bins " in
   *" sage-eval "*) say "installed sage-eval and sagent beside it; sage-eval also needs nono (https://nono.sh)" ;;

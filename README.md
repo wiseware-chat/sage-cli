@@ -6,7 +6,7 @@ Code, the Claude desktop app, Cowork) and ChatGPT (Codex in the desktop app
 and the Codex CLI). Point it at a folder of Markdown (notes, an Obsidian
 vault, a Sage drive) and the agent can search it, follow its links, query
 its frontmatter as data and check it, with every answer as JSON. The current
-release is `v0.1.0-a6cbda7`.
+release is `v0.1.0-aadce46`.
 
 `sage` runs on **macOS (Apple silicon) and Linux** (x86_64 and arm64). Windows
 is not supported yet; under WSL, the Linux build works.
@@ -15,6 +15,17 @@ This is a beta. Commands, output and the drive format can still change
 between releases, and it comes with no warranty: see [LICENSE](LICENSE).
 Please report problems and surprises to the Wiseware team, with the command,
 its output and `sage --version`.
+
+## The tools
+
+| Tool | What it is for | Guide |
+|---|---|---|
+| `sage` | search, read, query and check a folder of Markdown or a drive | [docs/sage.md](docs/sage.md), with [the full command reference](docs/cli-reference.md) |
+| `sage-reason` | Prolog over a drive: `sage reason`, `sage check --logic` | [docs/sage-reason.md](docs/sage-reason.md) |
+| `sage-eval` | measure how well agents work with `sage`, and what it costs | [docs/sage-eval.md](docs/sage-eval.md) |
+
+The plugin's agent only runs `sage`, which calls `sage-reason` itself;
+`sage-eval` is for you, to test agents.
 
 ## A card index for your agent
 
@@ -182,6 +193,18 @@ curl -fsSL https://raw.githubusercontent.com/wiseware-chat/sage-cli/main/install
 `SAGE_INSTALL_DIR` chooses another folder; `SAGE_NO_PLUGIN=1` skips the plugin.
 Running it again installs the release it names and updates the plugin.
 
+### Reasoning over a drive
+
+`sage reason`, `sage facts` and `sage check --logic` run a drive's
+`.sage/logic` in Prolog. They hand the work to `sage-reason`, which comes
+with the Prolog engine it runs in one archive (about 4 MB), so nothing else
+needs installing. The installer puts it in `~/.local/lib/sage/reason`
+(`SAGE_LIB_DIR` chooses another folder) and links it beside `sage`;
+`SAGE_NO_REASON=1` skips it, and running the installer again without it adds
+it. When [nono](https://nono.sh) is installed, Prolog runs in its sandbox,
+without network access and with write access only to a scratch folder.
+The plugins below fetch it the first time one of these commands runs.
+
 ### Agent evals
 
 `SAGE_EVAL=1` also installs `sage-eval`, which runs graded tasks against
@@ -313,10 +336,21 @@ which `xattr -d com.apple.quarantine sage-darwin-arm64` releases.
 ## The binaries on their own
 
 ```sh
-base=https://github.com/wiseware-chat/sage-cli/releases/download/v0.1.0-a6cbda7
+base=https://github.com/wiseware-chat/sage-cli/releases/download/v0.1.0-aadce46
 curl -fsSL -O "$base/sage-darwin-arm64" -O "$base/SHA256SUMS"
 shasum -a 256 -c SHA256SUMS --ignore-missing
 chmod +x sage-darwin-arm64 && mv sage-darwin-arm64 ~/.local/bin/sage
+```
+
+`sage-reason` is an archive, since it carries its engine. Unpack it into a
+folder of its own and link the `sage-reason` in it beside `sage`, which
+looks for it there, or set `SAGE_REASON` to it:
+
+```sh
+curl -fsSL -O "$base/sage-reason-darwin-arm64.tar.gz"
+shasum -a 256 -c SHA256SUMS --ignore-missing
+mkdir -p ~/.local/lib/sage/reason && tar -xzf sage-reason-darwin-arm64.tar.gz -C ~/.local/lib/sage/reason
+ln -sf ~/.local/lib/sage/reason/sage-reason ~/.local/bin/sage-reason
 ```
 
 `sage --help` lists every command.
@@ -330,6 +364,9 @@ chmod +x sage-darwin-arm64 && mv sage-darwin-arm64 ~/.local/bin/sage
   `sage render --html` writes them as a wiki to browse, opened at
   `dist/index.html`, with backlinks, type and tag pages and a search;
   `sage serve` serves that wiki on 127.0.0.1 and re-renders it on every edit.
+- `sage-reason` and its engine: `~/.local/lib/sage/reason` from the
+  installer, `~/.cache/sage/plugin` from a plugin. Its queries run in a
+  scratch folder that is removed when they finish.
 - `sage new` and your edits are the only writes to the drive itself.
 
 Sage's source is at gitlab.com/wiseware-chat/sage; this repository is written

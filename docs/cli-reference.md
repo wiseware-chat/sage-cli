@@ -1,0 +1,324 @@
+# The `sage` command line
+
+`sage` answers questions about a folder of Markdown
+from an index of every file in it: full-text search over heading
+sections, the link graph, frontmatter fields, and, in a drive, the record
+types, rules and queries its `.sage/` folder declares. Sage's drive worker
+calls the same library; the command line is for agents and scripts.
+
+Output is one JSON object on stdout; `--text` prints it for people.
+`sage --help` lists every command and option; this page explains how they
+fit together. `sage --version` prints the version and the commit it was built
+from.
+
+## Where it looks
+
+- **The drive.** `--drive ID` names a drive of the current workspace by
+  its id (`--drive pw`), from the workspace's folder or any folder inside
+  one of its drives, so a call names its drive wherever the shell is.
+  `--drive DIR` (or `--root DIR`) names a folder; a folder of that name wins
+  over an id. Without either, the nearest folder up from the current one
+  with `.sage/`, `.wisedrive/` or `.obsidian/`, else the current folder.
+- **The index.** One SQLite database per root in the user cache directory
+  (`~/Library/Caches/sage-index` on macOS, `~/.cache/sage-index` on Linux),
+  shared with the app. `SAGE_INDEX_CACHE` moves the folder; `--db FILE`
+  names the file.
+- **Refresh.** Every command first brings the index up to date with the
+  files, rereading only what changed; `--no-refresh` queries it as it is.
+  `drives` reads no index at all.
+- **What is indexed.** Every `.md` file under the root, except in hidden
+  folders, `target`, `node_modules`, `vendor` and a drive's `dist/`.
+
+## A session
+
+An agent in a folder that holds several drives starts with the list,
+picks a drive, and names it by its id in every call:
+
+```sh
+sage drives --text                      # which drives, and what each is for
+sage find 'gebruikelijke hulp' --workspace --text   # or search them all at once
+sage drive --drive wmo-maasgouw --text   # types, fields, queries, rules, guide
+sage find 'gebruikelijke hulp' --type overweging --drive wmo-maasgouw --text
+sage query geldend --on 2026-06-15 --drive wmo-maasgouw --text # on the date of the case
+sage show BR-3.1-gebruikelijke-hulp --rendered --drive wmo-maasgouw --text
+sage check --drive wmo-maasgouw --text   # after editing records
+```
+
+Read sections, not whole documents: `find` and `show` give each
+section's heading, anchor, lines and size, and `show 'DOC#section'`
+returns that section alone.
+
+## Drives
+
+A drive is a folder with `.sage/drive.yaml`, or a WiseDrive drive with
+`.wisedrive/drive.yaml`. A drive holds no other drive.
+
+```yaml
+# .sage/drive.yaml
+name: Wmo huishoudelijke ondersteuning Maasgouw   # else the folder name
+id: wmo-maasgouw                                  # else the name as a slug
+validity: {from: geldig_van, to: geldig_tot}      # what --on judges by
+constants: {max_minuten: 300}                     # constants.<name> in CEL
+ignore: [drafts/]                                 # gitignore-style, left out of the index
+```
+
+`.sage/drive.md` says what the drive is for, so that an agent can choose
+between drives without opening them:
+
+```markdown
+---
+summary: "Regelgeving, beleid, normtijden en jurisprudentie voor hulp bij het huishouden (Wmo 2015) in de gemeente Maasgouw."
+keywords: [Wmo, huishoudelijke hulp, HbH, maatwerkvoorziening]
+---
+Free text for people.
+```
+
+Without a `drive.md`, the summary is the first paragraph of the drive's
+`guide.md`, `home.md` or `README.md`, the first that has one.
+
+Each drive keeps its own index. The drives in one folder form a
+workspace, and name each other by id: `[[beta:notes/coast#cliffs]]` in a
+drive links into drive `beta`, resolved against that drive's index.
+
+The rest of `.sage/` declares record types (`types/<type>/schema.json`,
+`type.md`, `template.md`), folders, rules, queries and relations, each a
+Markdown file whose frontmatter is the declaration. A property in a
+type's schema marked `"x-sage-show": false` is named but not printed in
+`show --text`; mark only bulk a reader never needs to judge a record.
+Outside a drive every folder of Markdown is still indexed, searched and
+checked for links.
+
+## Commands
+
+### `drives [DIR]`
+
+Every drive at or below DIR (default: the current folder, or `--drive`):
+its folder, name, id, summary, keywords, record types, and how many
+documents and roughly how many tokens it holds. Inside a drive, that
+drive alone. Drives under `testdata/`, `fixtures/` or `runs/` folders are left out.
+Folders are given relative to the current folder; `--drive ID` names
+a drive by the id listed. `drive` in a folder that holds drives but is none prints this
+list too.
+
+### `drive`
+
+The starting point inside a drive: the root and its summary, the index
+(database file, documents, links, unresolved links), each record type
+with its count, id prefix, filename pattern, folder and required fields
+(JSON type, allowed values, the type a `recordRef` names), the names of
+its optional fields, the named queries, the rules with their severity, and
+the most used tags, the drives of its workspace with their ids, and
+the drive's `guide.md`, which says how the drive is meant to be worked,
+or a line saying it has none.
+`--type TYPE` gives every field of those types, their
+queries with their columns and the rules that hold for them with their
+messages.
+
+### `find [TEXT]`
+
+Documents as rows of their frontmatter. With TEXT, rows are ranked by
+full-text search over heading sections, each with the heading, line and
+snippet of its best section. TEXT reads as a web search: words match a
+section that holds any of them, the sections with more of them first, so
+adding synonyms widens a search; `"a phrase"` and `+word` must occur,
+`-word` must not, `prefix*` matches the start of a word and
+`heading:word` (or `body:`, `tags:`) searches one column. A query using
+FTS5's own `AND`, `NOT` or `NEAR(a b, 5)` runs as written; `--per-doc N` gives more
+sections, `--literal` reads TEXT as plain words, and `--workspace`
+searches every drive of the workspace, each row adding the drive's id and
+a `ref` that `show` takes. With `--text`, a search that matches no
+section says so.
+
+- Filters: `--type`, `--where EXPR` (repeatable), `--path PREFIX` (in a
+  folder of several drives, a drive's folder), `--tag`, `--on DATE`.
+- Columns: `--fields a,b,c` (frontmatter keys, or `id`, `title`, `path`,
+  `drive`, `tags`); with `--type` the default is `id`, `title` and the
+  type's required fields. `--with-refs KEY` adds the title of the record
+  KEY names.
+- Without TEXT: `--refs-from KEY` counts the records naming each row in
+  KEY (`--refs-where` narrows them), `--sort KEY [--desc]`, and
+  `--count-by a,b` counts rows per value combination instead.
+- `--limit N` (50) or `--all`.
+
+### `show DOC...`
+
+Title, frontmatter fields with their lines, tags, the outline with line
+ranges, anchors and sizes, link counts and citations. `DOC#section`, as a
+`[[DOC#section]]` link writes it, adds that section's text with its
+subsections; `--section HEADING` does the same by heading, anchor, or the
+heading's first words. `--rendered` adds the page as rendered for reading.
+`--from DOC` resolves the name as a link written in DOC would. Several
+DOCs print as `{total, documents}`; names that do not resolve are listed
+under `errors`, and nothing resolving exits 2.
+
+With `--text`, a record is headed by every field, one line each: a list's
+items joined after its count, a value past 100 characters cut. A field
+its type's schema marks `"x-sage-show": false` is named instead, for bulk
+a reader does not need (a drive's validity keys always show); the JSON
+output keeps every value. `--rendered --text` prints the same head, then
+the page instead of its frontmatter. `--on DATE` says on each record's
+title line (in JSON, `in_force`) whether it is in force on that date by
+the drive's `validity` keys, and if not, which bound rules it out.
+
+### `links DOC`
+
+The links written in DOC with their resolved paths; `--in` the links that
+resolve to DOC, `--both` both; `--depth N` the documents within N hops;
+`--related` related documents with the reasons.
+
+### `query NAME`
+
+Runs a named query from `.sage/queries/`: its rows as the presentation
+lays them out, each with the record's path. `--where` narrows the rows,
+`--on DATE` evaluates on that date instead of today.
+
+### `check [PATHS]`
+
+The drive gate: one sorted list of findings, each with the line the index
+located it on. PATHS keep only findings in those files or folders,
+`--rule a,b` only those rules. Exits 1 on an error, and with `--strict` on
+a warning too.
+
+| Rule | What it finds |
+|---|---|
+| `definition` | a `.sage/` file that does not read, a schema that does not compile, an expression that does not translate |
+| `skipped` | a definition the engine does not evaluate, with the reason |
+| `schema` | frontmatter failing the type's JSON Schema |
+| `ref-dangling` | a `recordRef` field naming no record, or one of another type |
+| `catalog` | a `type` the drive does not declare |
+| `id-mismatch` | an id without the type's prefix |
+| `filename-mismatch` | a file not named by the type's filename pattern |
+| `placement` | a record outside the folder its fields place it in |
+| `embed-dangling`, `embed-cycle`, `embed-invalid` | query embeds naming no query, records embedding each other, embeds too deep or not compiling |
+| `broken-link`, `broken-anchor`, `duplicate-id`, `orphan`, `outside-index` | the link graph's own findings |
+| a rule's id | each declared rule, on every record it fires on |
+| `logic:NAME`, `logic-load` | with `--logic`: each `.sage/logic` check's answers, and drive code that did not load |
+
+Outside a drive only the link findings come back.
+
+`--logic` adds the drive's logic checks, run by `sage-reason` (see
+`reason`). A logic finding also carries `sources` (the records it is
+about; the first gives its path), `kind`, `counterexample` and `question`
+when the check gives them.
+
+### `new TYPE TITLE`
+
+Writes a record from the type's template: the next free id (without an id
+prefix, the title's slug or `--set id=ID`), placed by the drive's folders
+and named by the type's filename pattern. `--set KEY=VALUE` sets a field
+(the value is YAML: `2`, `true`, `[a, b]`, `"2"` for a string). It prints
+the id, the path, the gate's findings for the record and notes, such as
+another record with this title. `--dry-run` writes nothing and prints the
+file it would write.
+
+### `render`
+
+Writes every page, rendered for reading, to `dist/` (`--dist DIR`
+elsewhere): wikilinks as relative links, embeds expanded, query embeds as
+tables. The index skips `dist/`.
+
+### `sql SELECT`
+
+One read-only statement over the index tables; an error lists the tables
+and their columns. `--limit N` (200) or `--all`.
+
+### `reason GOAL | NAME [ARGS]`
+
+Prolog over the drive, answered by `sage-reason`, the reasoning command line
+beside `sage`. The index becomes facts, with no second knowledge base:
+
+| Fact | What it holds |
+|---|---|
+| `record(Id, Type)` | every document: its frontmatter `id`, else its file name; `Type` is `''` without one |
+| `field(Id, Key, Value)` | each other frontmatter key: strings as atoms, lists as lists, maps as `Key-Value` lists |
+| `link(From, To)` | a link written in `From` that resolves to `To` |
+| `located(Id, Path)` | the record's file |
+| `record_clause(Id, Line, Clause)` | each clause of the record's ```` ```prolog ```` blocks, as data |
+
+The drive's logic is `.sage/logic/*.md`: the Prolog in their
+```` ```prolog ```` blocks, loaded with the facts. `consult_records(Ids)`
+makes the clauses of those records run, so the logic decides which records
+belong together (a spec version, say). A logic file whose frontmatter has a
+`goal` is an operation named after the file; with `check:` it is also a
+check of `check --logic`. `sage drive` lists the operations.
+
+- `sage reason 'record(Id, requirement), field(Id, status, draft)'` answers
+  a goal: each answer binds its variables, with the constraints left on
+  them (`X in 4..8`).
+- `sage reason NAME ARGS` runs an operation, its ARGS bound to its `params`
+  in order. An ARG is the Prolog term it reads as when ground
+  (`'[category-meals, amount-55]'`), else an atom (`CR-7`).
+- `--limit N` (50) or `--all`; `--fuel N` inferences (2e9) before a query is
+  stopped, `--timeout SECONDS` (120) of wall clock before the engine is
+  killed, `--stack-limit SIZE` (2g) of memory.
+
+Drive code is read one clause at a time: a clause that does not parse, or
+calls what the prelude refuses (files, processes, the OS, the loader,
+flags, module-qualified calls), is an error at its line and the rest still
+loads. That refusal is a guard against mistakes, not a boundary: Prolog can
+build any call at run time. The boundary is the sandbox: with
+[nono](https://nono.sh) installed, the engine runs under it with no network
+and nothing of the user's within reach but its own scratch folder; nono's
+own profile still lets it read the system's temporary folder.
+`SAGE_LOGIC_SANDBOX=off` runs it without, and the answer says `sandboxed`.
+
+`sage-reason` runs the Prolog engine that ships beside it, in the same
+archive. `SAGE_REASON` names the `sage-reason` binary.
+
+### `facts`
+
+What `reason` sees: each predicate with its count, the operations and the
+drive code that did not load. `--record ID` prints that record's facts and
+clauses as Prolog; `--program` the whole program the engine loads.
+
+## Naming documents
+
+A DOC is a path (absolute, relative to the current folder or to the root)
+or any name a `[[wikilink]]` accepts: the file stem, the frontmatter `id`,
+an alias or the title. A name resolves within the current drive first.
+In `show`, `ID:DOC` names DOC in another drive of the workspace
+(`beta:notes/coast`), by the id `drive` and `drives` list for it.
+
+## Selecting records
+
+`--where` takes CEL over the record `r`, compiled to SQL the way rules
+and queries are:
+
+```sh
+sage find --where 'r.status == "open" && r.priority > 2'
+sage find --where 'has(r.plan)' --where '"ux" in r.labels'
+```
+
+`now` (today) and `constants` (from `drive.yaml`) are in scope. Field
+reads, comparisons, `&&` `||` `!`, arithmetic, `in`, `has()`, `size()`,
+`exists()` and `all()` over a list field, the string functions
+`startsWith`, `endsWith`, `contains`, `lowerAscii`, `upperAscii`, `trim`,
+and `date()`, `timestamp()`, `duration()` translate. `matches()`, `map()`,
+`filter()` and timestamp accessors do not, and are an error, never a
+fallback. A missing field matches no comparison. Dates are `YYYY-MM-DD`
+text.
+
+The shorthand `key=value`, `key!=value`, `key` (present) and `!key`
+(absent) matches values the way links resolve: any case, a `[[link]]`
+reduced to its name.
+
+`--on DATE` keeps the records in force on DATE, the date of the case, by
+the `validity` keys `drive.yaml` names, both bounds inclusive and a
+missing one open. Without `--on`, every version comes back; in a drive
+that names no validity keys, `--on` filters nothing and says so on
+stderr. `--now DATE` is the older name of the same flag.
+
+## Output and errors
+
+- A list carries `total` (how many there are) and `truncated` (true when
+  it stops short; raise `--limit` or pass `--all`). With `--text`, a short
+  list says so on stderr.
+- `check`, `render` and `show --rendered` report findings as
+  `{severity: error|warn|info, rule, path, line, message}`.
+- A type, field, tag, query, rule or document the index does not know is
+  an error naming the closest known ones, never an empty answer.
+- Exit 0 when done, 1 when `check` found what fails it, 2 on a usage or
+  input error, with `{"error": message}` on stderr.
+- Commands that were merged into others (`index`, `db-path`, `queries`,
+  `tags`, `docs`, `search`, `doc`, `resolve`, `backlinks`, `reach`,
+  `related`, `graph`, `lint`) exit 2 naming their replacement.

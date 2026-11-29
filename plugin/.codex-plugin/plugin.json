@@ -1,6 +1,6 @@
 {
   "name": "sage",
-  "version": "0.1.0-a6cbda7",
+  "version": "0.1.0-aadce46",
   "description": "Search, read and file Markdown notes, Obsidian vaults and Sage drives, the card index your agent keeps, with the sage CLI.",
   "author": {
     "name": "Wiseware"
