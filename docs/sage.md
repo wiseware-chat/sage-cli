@@ -97,7 +97,7 @@ sage check --text                                 # the gate: schemas, reference
 sage render --html                                # the drive as a wiki of HTML pages in dist/
 sage serve                                        # that wiki on 127.0.0.1, rebuilt on every edit
 sage serve --theme wisepaper                      # the wiki in Wise Paper (or wiki: {theme: wisepaper} in drive.yaml)
-sage serve --mcp                                  # and MCP at /mcp: search, fetch, related
+sage serve --mcp                                  # and MCP at /mcp: search, list, types, fetch, related
 ```
 
 `sage check` is the gate after editing: it exits 1 on an error, and with

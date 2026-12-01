@@ -35,14 +35,14 @@ logic findings with the rest of `sage check`.
   it.
 - **The Claude plugin** fetches it the first time your agent runs one of the
   commands above, into `~/.cache/sage/plugin`, and checks its SHA-256.
-- **By hand**, from the [release](https://github.com/wiseware-chat/sage-cli/releases/tag/v0.2.0-cdb90e3): unpack
+- **By hand**, from the [release](https://github.com/wiseware-chat/sage-cli/releases/tag/v0.2.0-8e46831): unpack
   `sage-reason-<os>-<arch>.tar.gz` (`darwin-arm64`, `linux-amd64` or
   `linux-arm64`) into a folder of its own and link the `sage-reason` in it
   beside `sage`, or set `SAGE_REASON` to it. Keep the folder whole:
   `sage-reason` runs the engine beside it.
 
   ```sh
-  base=https://github.com/wiseware-chat/sage-cli/releases/download/v0.2.0-cdb90e3
+  base=https://github.com/wiseware-chat/sage-cli/releases/download/v0.2.0-8e46831
   curl -fsSL -O "$base/sage-reason-darwin-arm64.tar.gz" -O "$base/SHA256SUMS"
   shasum -a 256 -c SHA256SUMS --ignore-missing
   mkdir -p ~/.local/lib/sage/reason && tar -xzf sage-reason-darwin-arm64.tar.gz -C ~/.local/lib/sage/reason

@@ -120,9 +120,14 @@ messages.
 Documents as rows of their frontmatter. With TEXT, rows are ranked by
 full-text search over heading sections, each with the heading, line and
 snippet of its best section. TEXT reads as a web search: words match a
-section that holds any of them, the sections with more of them first, so
-adding synonyms widens a search; `"a phrase"` and `+word` must occur,
-`-word` must not, `prefix*` matches the start of a word and
+section that holds any of them, and a word of four or more letters also
+matches the words it begins (`fiets` finds `fietsen`), the word itself
+ranking above them where all else is equal. Sections rank first by how many
+of the words they hold (each row's `matched`), then by BM25, so adding
+synonyms widens a search without burying the sections that hold more of
+it. There is no other stemming. `"a phrase"` and `+word` must occur (a
+quoted `"word"` as that word only), `-word` must not, `prefix*` matches the
+start of any word, also a short one, and
 `heading:word` (or `body:`, `tags:`) searches one column. A query using
 FTS5's own `AND`, `NOT` or `NEAR(a b, 5)` runs as written; `--per-doc N` gives more
 sections, `--literal` reads TEXT as plain words, and `--workspace`
@@ -171,7 +176,9 @@ resolve to DOC, `--both` both; `--depth N` the documents within N hops;
 
 Runs a named query from `.sage/queries/`: its rows as the presentation
 lays them out, each with the record's path. `--where` narrows the rows,
-`--on DATE` evaluates on that date instead of today.
+`--on DATE` evaluates on that date instead of today. A `kind: board`
+query prints its rows here too; its `![[query/NAME]]` embed renders the
+board.
 
 ### `check [PATHS]`
 
@@ -288,8 +295,10 @@ The tools, the same over `serve --mcp`:
 
 | Tool | What it returns |
 |---|---|
-| `drives` | Each drive's id, name, summary, keywords, record types, documents and about how many tokens, to choose which to search |
-| `search` | Sections ranked by BM25, as `find`: `query`, optionally `drives`, `type`, `path` and `limit` (10, at most 50) |
+| `drives` | Each drive's id, name, summary, keywords, record types, documents in all and of each type (`by_type`), its named queries and about how many tokens, to choose which to search |
+| `search` | Sections ranked by BM25, as `find`: `query`, optionally `drives`, `type`, `path`, `tag`, `where`, `on`, `fields` and `limit` (10, at most 50); `where` takes what `find --where` takes, the shorthand or CEL with `now` the date `on` gives (today), and `on` keeps the records in force that day |
+| `list` | Documents in path order by `type`, `path`, `glob` (`kosten/*.md`, `**/categorie_*`; `*` within a folder name, `**` across folders), `tag`, `where` and `on` as `search` takes them, or `query`, a named query, with the columns it shows; optionally `fields`, `sort`, `desc` and `limit` (50, at most 500); with `depth`, a folder as `ls` shows it: the documents at most that many folders below `path` and each deeper folder with its count under `folders`, written as ids are (`notes:cases/`, which `path` takes back); over several drives the top level is the drives (`notes:`); the columns a named query adds come under `columns`; with `count_by`, how many have each value of a key |
+| `types` | Each record type (or `type`) with its document count and fields: what the schema declares (JSON type, required, allowed values, `ref`, `format`) and what the documents use (how many have each, its values with counts when it takes at most 12 short ones, else how many distinct) |
 | `fetch` | A document, or one section when the id ends in `#anchor`, as Markdown with its frontmatter and tags; a document longer than about 24,000 characters comes cut, with its outline |
 | `related` | With `direction: in`, the documents that link to it; with `out`, those it links to and dangling links as written; without, every related document ranked, with the reasons |
 
@@ -297,7 +306,9 @@ The tools, the same over `serve --mcp`:
 - `id` says where it is (`notes/N-4-search-ranking#decision`, with the
   drive's id in front when there are several); pass it to `fetch` and
   `related`.
-- A record's own `id` (`N-4`) is its `record_id`, beside its `type`.
+- A record's own `id` (`N-4`) is its `record_id`, beside its `type`, and
+  its `status` and `summary` when it has them; `fields` asks for more
+  frontmatter keys, returned under `fields`.
 - Under `serve --mcp`, a result's `url` opens its page. A search result's
   `url` highlights the words that matched, and `fetch` takes `highlight` to
   light up a passage.

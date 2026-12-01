@@ -194,6 +194,119 @@ Columns are top-level frontmatter keys (lowercase), plus `path` and `title`;
 `sage query open`, or embed it in a page as a table:
 `![[query/open]]`, `![[query/open?milestone=MS-001]]`.
 
+A filter value may take `{…}` from the page the embed is written in: CEL
+over that page's frontmatter as `r` (with its `path`) and `now`. On a
+milestone, `![[query/open?milestone={r.id}]]` lists its own tickets; on a
+person's page, `![[query/board?assignee={r.id}]]` is their board. Put the
+line in a type's `template.md` and every new record of the type has it.
+A page without the value shows no rows, and the render reports it.
+
+`kind: board` renders the embed as a board of cards instead: each row a
+card titled by its `title` (else `id`), linking to the record, with the
+other columns below it. `lanes` divides the cards left to right, and the
+optional `swimlanes` top to bottom, in one of three ways:
+
+```yaml
+presentation:
+  kind: board
+  columns: [id, title, assignee]
+  lanes: {field: status, order: [todo, doing, review, done]}
+  labels: {todo: To do, "": No status}
+  swimlanes:
+    - {name: Overdue, where: 'has(r.due) && r.due < now'}
+    - {name: Urgent, where: 'r.priority == 1'}
+    - {name: Other}
+```
+
+- `lanes: status`: a lane per value of the field, in natural order.
+- `{field: status, order: [...]}`: the listed values first, in that order and
+  shown even when empty, then any other values. `field` as in a folder's
+  `facets`.
+- A list of `{name, where}`: the query's own CEL, compiled with it, so the
+  same subset and null rules hold and one that does not translate is a
+  `definition` finding. A card sits in the first lane whose `where` holds;
+  a lane without `where` takes the rest, and a card no lane takes is left
+  off the board.
+
+By a field, values compare the way links resolve, as embed filters do:
+`[[MS-001]]` and `ms-001` share a lane, headed `MS-001`. A field that lists
+values puts the card in each value's lane, and the cards without a value
+get a last lane, `no <field>` unless `labels` names `""`. `labels` also
+names the lanes by value. A board follows `order_by` within each lane, and
+`sage serve` redraws it when a record changes.
+
+A card shows its `title` (else `id`) as a link to the record, and the other
+columns on one line. `card` names its parts instead, each a field (or
+`title`, `id`, `path`), with `labels` naming them:
+
+```yaml
+  card:
+    title: title                  # the heading; `title` unless named
+    badges: [priority, status]    # a pill per value, `labels` as a prefix
+    text: body                    # a few lines of prose: a field, or `body`
+    fields: [assignee, milestone] # lines of `name value`
+```
+
+`text: body` is the first paragraph of the record's text, past headings,
+lists and embeds, with its links as their labels; a card cuts it to three
+lines. A badge carries `data-field` and `data-value`, for a drive's own style. In
+a card and in a query's table, values show as in a record's properties:
+wikilinks, and the bare values of a `recordRef` field, link to their records.
+
+A board offers quick filters above its lanes: a chip per value of its
+`filters` fields (`filters: [tags, priority]`; `tags` when not given, `[]`
+for none). A field `labels` names reads like its badges (`P 1`); the others
+stand under the field's name. `{field: tags, values: [frontend, backend]}`
+offers those values first, in that order and shown when no card holds
+them, and the others behind a `…` chip. A reader toggles chips on and off; with none
+on, every card shows. Chips of one field show the cards holding any of
+their values, chips of different fields narrow each other, and the lane
+counts follow. The choice lasts for the browser tab, through `sage serve`'s
+reloads.
+
+A whole board, for tickets with `status`, `priority`, `assignee`, `due` and
+`milestone`:
+
+```markdown
+---
+summary: Tickets by status, overdue and urgent first
+for: {type: ticket, where: r.status != "archived"}
+order_by: [priority, id]
+presentation:
+  kind: board
+  columns: [id, title, assignee, priority, status]
+  lanes: {field: status, order: [todo, doing, review, done]}
+  labels: {todo: To do, doing: In progress, priority: P, assignee: Owner}
+  swimlanes:
+    - {name: Overdue, where: 'has(r.due) && r.due < now && r.status != "done"'}
+    - {name: Urgent, where: 'r.priority == 1'}
+    - {name: Everything else}
+  card: {badges: [priority], text: body, fields: [assignee, milestone, due]}
+---
+```
+
+saved as `.sage/queries/board.md`, and a page that shows it, anywhere in the
+drive (`boards/tickets.md`):
+
+```markdown
+# Tickets
+
+![[query/board]]
+```
+
+A board per person: `![[query/board?assignee={r.id}]]` in the person type's
+`template.md`, or written on each person's page. A milestone's own board:
+`![[query/board?milestone={r.id}]]`.
+
+`columns` still decides what `sage query board` prints and what `order_by`
+can sort by; `card` decides what the board shows. Only the HTML wiki draws
+boards: `sage serve` (redrawn as records change) and `sage render --html`.
+`sage query` prints the rows as a table, and plain `sage render` leaves the
+board as HTML in its Markdown. In the wiki a page with a board spans the
+window, swimlanes fold, and a card opens the record in a dialog whose
+address is the page's with the record's id, `boards/tickets#T-12`. Moving a
+card is changing the record's field.
+
 ## Relations: `.sage/relations/*.md`
 
 ```markdown

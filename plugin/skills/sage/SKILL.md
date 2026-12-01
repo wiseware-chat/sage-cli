@@ -1,6 +1,6 @@
 ---
 name: sage
-description: Search, read, add to and check a folder of Markdown notes or a Sage drive, the card index an agent keeps, with the `sage` CLI — full-text search, the [[wikilink]] graph, frontmatter records, templates, named queries and the drive gate, as JSON. Use when answering from the user's notes, an Obsidian vault or a folder with `.sage/` ("what did we decide about X", "who is Y", "do we have a card on Z"); when filing an email, a transcript or meeting notes as records or cards of people, meetings, decisions or projects; when designing a new kind of record or card; or when setting up, checking or reorganising a drive.
+description: Search, read, add to and check a folder of Markdown notes or a Sage drive, the card index an agent keeps, with the `sage` CLI — full-text search, the [[wikilink]] graph, frontmatter records, templates, named queries (as tables or kanban boards) and the drive gate, as JSON. Use when answering from the user's notes, an Obsidian vault or a folder with `.sage/` ("what did we decide about X", "who is Y", "do we have a card on Z"); when filing an email, a transcript or meeting notes as records or cards of people, meetings, decisions or projects; when designing a new kind of record or card, or a board of them; or when setting up, checking or reorganising a drive.
 ---
 
 # The sage CLI
@@ -50,6 +50,7 @@ in their words; the commands and files keep Sage's.
 | the tabs; moving behind another tab | `.sage/folders/`; `facets` |
 | house rules | `.sage/rules/` |
 | a standing list | a named query: `sage query NAME` |
+| a board; its columns and rows | a query with `kind: board`, embedded in a page; `lanes`, `swimlanes` |
 | going through the box | `sage check` |
 | loose papers | Markdown that is not in a drive yet |
 
@@ -58,6 +59,8 @@ in their words; the commands and files keep Sage's.
   the notes.
 - "Pull all …": `sage find --type T --where ...` or a named query; "I keep
   pulling this list": write a query for it.
+- "A board of …", "a kanban of …", "where does everything stand": a board
+  query, embedded in a page (Boards).
 - "Every X should have a Y": a rule.
 - "A new kind of card for …": A new kind of card.
 - "Go through the box": `sage check`, then report or fix what it finds.
@@ -66,9 +69,12 @@ in their words; the commands and files keep Sage's.
 
 1. Choose the drive by its summary (`sage drives`), or search every drive of
    the workspace at once: `sage find "words" --workspace`.
-2. `sage find "words"`, with synonyms: any word matches, more words rank
-   higher. Each row names the document, heading and line. Before saying the
-   notes do not have it, try other words, `prefix*` and `--workspace`.
+2. `sage find "words"`, with synonyms: any word matches, and a word of four
+   or more letters also the longer words it begins (`fiets`: `fietsen`).
+   Rows holding more of the words rank first (`matched`), so put synonyms
+   and variants in one query; no other stemming happens. Each row names the
+   document, heading and line. Before saying the notes do not have it, try
+   other words, `prefix*` for short ones, and `--workspace`.
 3. `sage show DOC#anchor` (or `--section HEADING`) for the text; read the
    lines it points at, not whole files. `sage links DOC --related` for what
    sits beside it; `sage query NAME` when a named query asks the question.
@@ -119,7 +125,8 @@ topic at a time, and propose answers from the notes they already have:
    (`.sage/folders/`, `facets`)
 6. When is a card of this kind wrong? Each answer is a rule; ask whether it
    is an error or a warning. (`.sage/rules/`)
-7. Which lists of these cards do they pull? (`.sage/queries/`)
+7. Which lists of these cards do they pull, and do they watch any of them as
+   a board, cards moving across columns? (`.sage/queries/`, `kind: board`)
 
 Show the design as a card, and change the card, not files, until the user
 agrees:
@@ -165,6 +172,27 @@ wants record types, templates, rules or queries; there is no `init` command.
 4. Adding `type` to existing notes puts them under the schema and the
    folders; do that in bulk only when the user asked, then `sage check`.
 
+## Boards
+
+A board is a named query with `kind: board`, shown wherever a page embeds it
+(`![[query/NAME]]`): cards in lanes across, by a field's values or named
+CEL lanes, and optionally swimlanes down. Read the Queries section of
+`${CLAUDE_SKILL_DIR}/drives.md` for the format and its worked example, then:
+
+1. Ask what a card is (the type), what divides the columns (usually a status
+   field; its values in order) and whether rows split it further (overdue,
+   urgent, per person).
+2. Write `.sage/queries/NAME.md` and the page that embeds it. For a board per
+   person, milestone or team, embed it with the page's own value,
+   `![[query/NAME?assignee={r.id}]]`, in that type's `template.md`.
+3. `sage check`: a lane that does not compile is a `definition` finding.
+4. Look at it with `sage serve` (or `sage render --html`): only the HTML
+   wiki draws boards, and it redraws them as records change. `sage query
+   NAME` prints the same rows as a table, and plain `sage render` leaves
+   the board as HTML in the Markdown.
+
+Moving a card is editing the record's field (its status), not the board.
+
 ## Reading
 
 - `sage find "words"` ranks heading sections by full-text search;
@@ -208,7 +236,7 @@ ignored silently, so guessing the grammar fails quietly.
   on every edit, until stopped. `--theme wisepaper` (or `wiki: {theme:
   wisepaper}` in `drive.yaml`) shows it in Wise Paper; `sage` is the
   default. `sage serve --mcp` also answers MCP at `/mcp` for retrieval
-  (`search`, `fetch`, `related`, each result with the url of its page),
+  (`search`, `list`, `types`, `fetch`, `related`, each result with the url of its page),
   looking at the drive only when a request comes;
   `--bind 0.0.0.0` and `--public-url` serve it from a container, and
   `SAGE_MCP_TOKEN` sets the bearer token `/mcp` requires. Over a folder of
