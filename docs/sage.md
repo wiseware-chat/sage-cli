@@ -96,10 +96,43 @@ sage query open --text                            # a named query
 sage check --text                                 # the gate: schemas, references, filing, rules
 sage render --html                                # the drive as a wiki of HTML pages in dist/
 sage serve                                        # that wiki on 127.0.0.1, rebuilt on every edit
+sage serve --theme wisepaper                      # the wiki in Wise Paper (or wiki: {theme: wisepaper} in drive.yaml)
+sage serve --mcp                                  # and MCP at /mcp: search, fetch, related
 ```
 
 `sage check` is the gate after editing: it exits 1 on an error, and with
 `--strict` on a warning too.
+
+## The wiki and the MCP server
+
+**The wiki.** `sage render --html` turns a drive into pages to read in a
+browser: each note with its properties, its folder, its headings and what
+links to it, with a search and a page per type and per tag. `sage serve`
+serves them on your computer and renders again on every edit. Add `?hl=`
+and a word or phrase to a page's address to highlight it in yellow, as in
+`…/ranking.html?hl=title%20weight`.
+
+**The MCP server.** An agent can search a drive through MCP instead of the
+command line:
+- `sage mcp` serves it over stdio. The plugin starts it for you.
+- `sage serve --mcp` serves it at `/mcp` beside the wiki.
+
+The tools:
+- `drives` lists the drives;
+- `search` finds sections;
+- `fetch` reads a document or a section;
+- `related` follows links in or out.
+
+Each result links to its page, with the words that matched highlighted.
+
+**Scoping and remote use.**
+- `--drives a,b` or `SAGE_DRIVES` limits a server to those drives, and
+  `/mcp/<id>` limits one connection to one drive.
+- For a server others reach, such as in a container, see `serve` in
+  [the command reference](cli-reference.md#serve):
+  - `--bind 0.0.0.0` and `--public-url` serve it from a container.
+  - `SAGE_MCP_TOKEN` guards `/mcp`; the pages stay open, so put a proxy
+    that authenticates in front.
 
 ## Output
 

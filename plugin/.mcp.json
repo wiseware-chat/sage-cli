@@ -1,0 +1,12 @@
+{
+  "mcpServers": {
+    "sage": {
+      "command": "${CLAUDE_PLUGIN_ROOT}/skills/sage/scripts/sage",
+      "args": ["mcp"],
+      "env": {
+        "SAGE_CLI": "${SAGE_CLI:-}",
+        "SAGE_DRIVES": "${SAGE_DRIVES:-}"
+      }
+    }
+  }
+}

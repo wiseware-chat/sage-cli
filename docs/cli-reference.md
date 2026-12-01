@@ -60,6 +60,7 @@ id: wmo-maasgouw                                  # else the name as a slug
 validity: {from: geldig_van, to: geldig_tot}      # what --on judges by
 constants: {max_minuten: 300}                     # constants.<name> in CEL
 ignore: [drafts/]                                 # gitignore-style, left out of the index
+wiki: {theme: wisepaper}                          # the look of render --html: sage (default) or wisepaper
 ```
 
 `.sage/drive.md` says what the drive is for, so that an agent can choose
@@ -216,6 +217,92 @@ file it would write.
 Writes every page, rendered for reading, to `dist/` (`--dist DIR`
 elsewhere): wikilinks as relative links, embeds expanded, query embeds as
 tables. The index skips `dist/`.
+
+`--html` writes a wiki to browse instead:
+- **Pages:** each page at its path with `.html`, its frontmatter shown as
+  properties, its folder's pages beside it, and its headings and the pages
+  linking to it on the other side. A folder's `home.md` or `index.md` is the
+  folder's page.
+- **Generated pages:** a page per folder, and under `_sage/` a list of every
+  page, a page per record type and per tag, and a search. `index.html` opens
+  it.
+- **Slides:** a page with `---` breaks has a Slides view.
+- **Theme:** the look is `sage`, Sage's own, or `wisepaper`, WiseWare's
+  Wise Paper design system, whose style sheet, fonts and logo the render
+  writes under `dist/_sage/wise-paper/`, so a page loads nothing from
+  elsewhere. `drive.yaml`'s `wiki: {theme: NAME}` picks it for the drive,
+  and `--theme NAME` for one run.
+- **Highlights:** any page highlights the text its address names in
+  `?hl=` in yellow, so a link can point a reader at a passage.
+  - Matching ignores case, and a phrase's spaces match any white space.
+  - `hl` may repeat, and `|` separates terms in one value.
+  - The page scrolls to the first match, or with `#section` in the address,
+    to the first one in that section.
+  - Text fragments (`#:~:text=`) take the same yellow.
+
+  For example: `notes/ranking.html?hl=bm25|title%20weight#decision`.
+
+### `serve`
+
+Writes the wiki of `render --html` and serves it on 127.0.0.1:8642 until
+stopped. Every second it looks at the drive: when a file or the drive's
+`.sage/` definitions change, it renders again and the open pages reload.
+It prints a line per render.
+
+| Option | Effect |
+|---|---|
+| `--port N` | Listen on port N; 0 picks a free one |
+| `--bind HOST` | Listen on HOST instead, such as `0.0.0.0` for every interface in a container |
+| `--dist DIR` | Write the pages under DIR instead of `<root>/dist` |
+| `--theme NAME` | The wiki's look, as for `render --html` |
+| `--mcp` | Also answer MCP at `/mcp`: the tools of [`mcp`](#mcp), over Streamable HTTP |
+| `--watch` | With `--mcp`, keep the look every second and the page reloads |
+| `--public-url URL` | The URL the pages are reached at from outside, as behind a proxy; MCP results link under it |
+| `--drives a,b` | MCP answers only for these drives, by id; `SAGE_DRIVES` is the same |
+
+**With `--mcp`:**
+- **Looking at the drive.** The server looks at the drive when a request
+  comes, at most every two seconds, rather than every second, and pages do
+  not reload. An idle server does no work, so a sandbox that sleeps while
+  nobody asks can sleep. `--watch` keeps the every-second look for a server
+  on your own computer.
+- **One drive per connection.** `/mcp/<id>+<id>` answers for those drives
+  alone, so that one connection, such as a connector in Claude, can be
+  given one drive.
+- **The token.** With `SAGE_MCP_TOKEN` set, `/mcp` requires it as
+  `Authorization: Bearer <token>`; the pages stay open, so put a proxy that
+  authenticates in front of a server others can reach.
+- **Browsers.** On 127.0.0.1, `/mcp` refuses requests from web pages other
+  than local ones.
+
+### `mcp`
+
+Serves MCP over stdio, one JSON-RPC message per line, for a client that
+starts the server itself, such as the Claude plugin. It answers for the
+drive, or for every drive of the workspace the root is in or holds; `--drives
+a,b` (or `SAGE_DRIVES`) keeps only those. The indexes open, and refresh, at
+the first call, so a server started in every session costs nothing until
+one uses it.
+
+The tools, the same over `serve --mcp`:
+
+| Tool | What it returns |
+|---|---|
+| `drives` | Each drive's id, name, summary, keywords, record types, documents and about how many tokens, to choose which to search |
+| `search` | Sections ranked by BM25, as `find`: `query`, optionally `drives`, `type`, `path` and `limit` (10, at most 50) |
+| `fetch` | A document, or one section when the id ends in `#anchor`, as Markdown with its frontmatter and tags; a document longer than about 24,000 characters comes cut, with its outline |
+| `related` | With `direction: in`, the documents that link to it; with `out`, those it links to and dangling links as written; without, every related document ranked, with the reasons |
+
+**A result:**
+- `id` says where it is (`notes/N-4-search-ranking#decision`, with the
+  drive's id in front when there are several); pass it to `fetch` and
+  `related`.
+- A record's own `id` (`N-4`) is its `record_id`, beside its `type`.
+- Under `serve --mcp`, a result's `url` opens its page. A search result's
+  `url` highlights the words that matched, and `fetch` takes `highlight` to
+  light up a passage.
+- On connecting, a client gets each drive's summary and keywords and the
+  drive's `guide.md` as the server's instructions.
 
 ### `sql SELECT`
 

@@ -205,7 +205,16 @@ ignored silently, so guessing the grammar fails quietly.
 - `sage render` writes the pages, rendered for reading, to `dist/`;
   `--html` writes them as a browsable wiki of HTML pages instead
   (`dist/index.html`); `sage serve` serves it on 127.0.0.1 and re-renders it
-  on every edit, until stopped.
+  on every edit, until stopped. `--theme wisepaper` (or `wiki: {theme:
+  wisepaper}` in `drive.yaml`) shows it in Wise Paper; `sage` is the
+  default. `sage serve --mcp` also answers MCP at `/mcp` for retrieval
+  (`search`, `fetch`, `related`, each result with the url of its page),
+  looking at the drive only when a request comes;
+  `--bind 0.0.0.0` and `--public-url` serve it from a container, and
+  `SAGE_MCP_TOKEN` sets the bearer token `/mcp` requires. Over a folder of
+  drives, `drives` lists them, search takes `drives` to scope a question,
+  `/mcp/<id>+<id>` is a connection to those drives alone, and `--drives`
+  (or `SAGE_DRIVES`) limits the server itself.
 
 A `notes` list in the output says what the command could not do or what is
 left, such as the required fields a new record still lacks as `--set` flags;

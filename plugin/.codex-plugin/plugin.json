@@ -1,6 +1,6 @@
 {
   "name": "sage",
-  "version": "0.1.0-aadce46",
+  "version": "0.1.0-873309a",
   "description": "Search, read and file Markdown notes, Obsidian vaults and Sage drives, the card index your agent keeps, with the sage CLI.",
   "author": {
     "name": "Wiseware"
@@ -16,6 +16,7 @@
     "sage"
   ],
   "skills": "./skills/",
+  "mcpServers": "./codex-mcp.json",
   "interface": {
     "displayName": "Sage",
     "shortDescription": "Your Markdown notes as a card index Codex keeps",

@@ -6,7 +6,7 @@ Code, the Claude desktop app, Cowork) and ChatGPT (Codex in the desktop app
 and the Codex CLI). Point it at a folder of Markdown (notes, an Obsidian
 vault, a Sage drive) and the agent can search it, follow its links, query
 its frontmatter as data and check it, with every answer as JSON. The current
-release is `v0.1.0-aadce46`.
+release is `v0.1.0-873309a`.
 
 `sage` runs on **macOS (Apple silicon) and Linux** (x86_64 and arm64). Windows
 is not supported yet; under WSL, the Linux build works.
@@ -275,6 +275,20 @@ outside the sandbox when Codex asks, or set `SAGE_PLUGIN_CACHE_DIR` and
 `SAGE_INDEX_CACHE` to folders the sandbox can write. With `sage` installed by
 the one-line installer, `SAGE_CLI=~/.local/bin/sage` skips the download.
 
+### The MCP server
+
+The plugin also starts `sage mcp`, an MCP server over the folder the agent
+works in: `search` finds sections, `fetch` reads a document or one of its
+sections, and `related` follows a document's links, fields and tags. In a
+folder of drives they cover every drive, and each result names its drive;
+`drives` says what each holds, so that a search can name the ones to look
+in. `SAGE_DRIVES=hr,policies` in the environment the agent starts in limits
+the server to those drives.
+Claude's plugin runs it through the plugin's own build. Codex starts it as
+`sage` from your PATH, so install the CLI with the one-line installer for
+Codex to have it. `sage serve --mcp` serves the same tools over HTTP, beside
+the drive's rendered pages.
+
 ## What to ask
 
 You talk to Claude; Claude runs `sage`. Start Claude Code in the folder that
@@ -336,7 +350,7 @@ which `xattr -d com.apple.quarantine sage-darwin-arm64` releases.
 ## The binaries on their own
 
 ```sh
-base=https://github.com/wiseware-chat/sage-cli/releases/download/v0.1.0-aadce46
+base=https://github.com/wiseware-chat/sage-cli/releases/download/v0.1.0-873309a
 curl -fsSL -O "$base/sage-darwin-arm64" -O "$base/SHA256SUMS"
 shasum -a 256 -c SHA256SUMS --ignore-missing
 chmod +x sage-darwin-arm64 && mv sage-darwin-arm64 ~/.local/bin/sage
