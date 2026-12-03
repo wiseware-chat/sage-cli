@@ -1,6 +1,6 @@
 ---
 name: sage
-description: Search, read, add to and check a folder of Markdown notes or a Sage drive, the card index an agent keeps, with the `sage` CLI — full-text search, the [[wikilink]] graph, frontmatter records, templates, named queries (as tables or kanban boards) and the drive gate, as JSON. Use when answering from the user's notes, an Obsidian vault or a folder with `.sage/` ("what did we decide about X", "who is Y", "do we have a card on Z"); when filing an email, a transcript or meeting notes as records or cards of people, meetings, decisions or projects; when designing a new kind of record or card, or a board of them; or when setting up, checking or reorganising a drive.
+description: Search, read, add to and check a folder of Markdown notes or a Sage wiki, the card index an agent keeps, with the `sage` CLI — full-text search, the [[wikilink]] graph, frontmatter records, templates, named queries (as tables or kanban boards) and the wiki gate, as JSON. Use when answering from the user's notes, an Obsidian vault or a folder with `.sage/` ("what did we decide about X", "who is Y", "do we have a card on Z"); when filing an email, a transcript or meeting notes as records or cards of people, meetings, decisions or projects; when designing a new kind of record or card, or a board of them; or when setting up, checking or reorganising a wiki.
 ---
 
 # The sage CLI
@@ -9,7 +9,7 @@ description: Search, read, add to and check a folder of Markdown notes or a Sage
 and answers as one JSON object on stdout. The index refreshes itself on each
 call. Run it as `"${CLAUDE_SKILL_DIR}/scripts/sage"`, `scripts/sage` in the
 folder of this SKILL.md (written `sage` below; a shell variable such as
-`sage="${CLAUDE_SKILL_DIR}/scripts/sage"` and then `"$sage" drive` saves
+`sage="${CLAUDE_SKILL_DIR}/scripts/sage"` and then `"$sage" wiki` saves
 repeating it). The first call downloads the pinned build from GitHub into
 `~/.cache/sage/plugin`, which needs network access once;
 `SAGE_CLI=/path/to/sage` runs a local build instead, and `sage reason` then
@@ -23,24 +23,24 @@ folders it can write. The first call still needs the network.
 
 ## Start here
 
-- In a folder of drives: `sage drives` lists each drive with its id, summary,
-  record types and size. Pick the drive from its summary.
-- In a drive (a folder with `.sage/drive.yaml`): `sage drive` gives the record
+- In a folder of wikis: `sage wikis` lists each wiki with its id, summary,
+  record types and size. Pick the wiki from its summary.
+- In a wiki (a folder with `.sage/wiki.yaml`): `sage wiki` gives the record
   types with their required fields, the named queries, the rules, the logic
-  operations and the drive's `guide.md`, which says how the drive is meant
+  operations and the wiki's `guide.md`, which says how the wiki is meant
   to be worked. Read it
-  before editing records. `sage drive --type TYPE` lists every field of a type.
-- From elsewhere, name the drive: `sage --drive <id|dir> ...`.
+  before editing records. `sage wiki --type TYPE` lists every field of a type.
+- From elsewhere, name the wiki: `sage --wiki <id|dir> ...`.
 
 ## The user's words: a card index
 
-Users are taught to think of a drive as a card index the agent keeps. Answer
+Users are taught to think of a wiki as a card index the agent keeps. Answer
 in their words; the commands and files keep Sage's.
 
 | They say | Sage |
 |---|---|
-| the shelf | the drives in a folder: `sage drives` |
-| a box; its label | a drive; the `summary` in `.sage/drive.md` |
+| the shelf | the wikis in a folder: `sage wikis` |
+| a box; its label | a wiki; the `summary` in `.sage/wiki.md` |
 | the instructions in the lid | `guide.md` |
 | a card; a kind of card | a record; a record type |
 | the form; must be filled in | the type's `schema.json`; `required` |
@@ -52,7 +52,7 @@ in their words; the commands and files keep Sage's.
 | a standing list | a named query: `sage query NAME` |
 | a board; its columns and rows | a query with `kind: board`, embedded in a page; `lanes`, `swimlanes` |
 | going through the box | `sage check` |
-| loose papers | Markdown that is not in a drive yet |
+| loose papers | Markdown that is not in a wiki yet |
 
 - "File this", "put this in the box": Adding new information.
 - "Do we have a card on …", "what does the box say about …": Answering from
@@ -67,7 +67,7 @@ in their words; the commands and files keep Sage's.
 
 ## Answering from the notes
 
-1. Choose the drive by its summary (`sage drives`), or search every drive of
+1. Choose the wiki by its summary (`sage wikis`), or search every wiki of
    the workspace at once: `sage find "words" --workspace`.
 2. `sage find "words"`, with synonyms: any word matches, and a word of four
    or more letters also the longer words it begins (`fiets`: `fietsen`).
@@ -75,7 +75,9 @@ in their words; the commands and files keep Sage's.
    and variants in one query; no other stemming happens. Each row names the
    document, heading and line. Before saying the notes do not have it, try
    other words, `prefix*` for short ones, and `--workspace`.
-3. `sage show DOC#anchor` (or `--section HEADING`) for the text; read the
+3. `sage show DOC#anchor` (or `--section HEADING`) for the text, rendered
+   (embeds and query tables in place; `--source` gives it as written, which
+   you need before editing the file); read the
    lines it points at, not whole files. `sage links DOC --related` for what
    sits beside it; `sage query NAME` when a named query asks the question.
 4. Answer with the paths and headings you read.
@@ -83,9 +85,9 @@ in their words; the commands and files keep Sage's.
 ## Adding new information
 
 The user hands over notes, an email, a transcript or a document and asks to
-put it in a drive ("file this").
+put it in a wiki ("file this").
 
-1. Choose the drive (`sage drives`), then `sage drive` for its types, their
+1. Choose the wiki (`sage wikis`), then `sage wiki` for its types, their
    required fields and its `guide.md`. Where the guide says how new material
    is filed, follow it.
 2. Search before creating: `sage find "key words"`, and
@@ -93,12 +95,12 @@ put it in a drive ("file this").
    material names. Update the record that already covers it instead of
    adding a second one; `sage new` writes a record even when one with the
    same title exists, and only notes it.
-3. Split the material along the drive's types: one record per meeting,
+3. Split the material along the wiki's types: one record per meeting,
    decision, person or whatever the types describe, not one file for all of
    it. For material no type fits, follow the guide; without one, ask the
    user before inventing a type.
 4. Create each record with `sage new TYPE "Title" --set key=value ...`,
-   setting every required field `sage drive --type TYPE` lists; a recordRef
+   setting every required field `sage wiki --type TYPE` lists; a recordRef
    field takes the other record's id. `--dry-run` shows the file first.
    Then write the body below the frontmatter.
 5. Link it: fill recordRef fields and write `[[ID]]` or `[[Title]]` in the
@@ -153,18 +155,18 @@ Then read `${CLAUDE_SKILL_DIR}/drives.md`, write the type, its folder, rules
 and queries, and run `sage check`. Fill in the first card with the user
 through `sage new`. Ask before giving existing notes the new type.
 
-## A folder that is not a drive yet
+## A folder that is not a wiki yet
 
 Search, `show`, `links` and the link findings of `check` work on any folder
-of Markdown or Obsidian vault as it is. Make it a drive only when the user
+of Markdown or Obsidian vault as it is. Make it a wiki only when the user
 wants record types, templates, rules or queries; there is no `init` command.
 
 1. See what the notes carry already: `sage find --count-by type` (or
    `tags`), and the frontmatter keys with
    `sage sql 'SELECT j.key, count(*) AS n FROM documents d, json_each(d.front) j GROUP BY j.key ORDER BY n DESC'`.
-2. Read `${CLAUDE_SKILL_DIR}/drives.md`. Write `.sage/drive.yaml` (`name:`
-   is enough), `.sage/drive.md` with `summary` and `keywords`, and a
-   `guide.md` at the root saying how the drive is worked and where new
+2. Read `${CLAUDE_SKILL_DIR}/drives.md`. Write `.sage/wiki.yaml` (`name:`
+   is enough), `.sage/wiki.md` with `summary` and `keywords`, and a
+   `guide.md` at the root saying how the wiki is worked and where new
    material goes.
 3. Add one type at a time from the keys the notes already use, designed
    with the user as in A new kind of card: `type.md`, `schema.json`,
@@ -187,7 +189,7 @@ CEL lanes, and optionally swimlanes down. Read the Queries section of
    `![[query/NAME?assignee={r.id}]]`, in that type's `template.md`.
 3. `sage check`: a lane that does not compile is a `definition` finding.
 4. Look at it with `sage serve` (or `sage render --html`): only the HTML
-   wiki draws boards, and it redraws them as records change. `sage query
+   site draws boards, and it redraws them as records change. `sage query
    NAME` prints the same rows as a table, and plain `sage render` leaves
    the board as HTML in the Markdown.
 
@@ -201,10 +203,10 @@ Moving a card is editing the record's field (its status), not the board.
   and links; `--section HEADING` adds that section's text. Read the lines it
   points at instead of whole files.
 - `sage links DOC` (`--in` for backlinks, `--related` for neighbours).
-- `sage query NAME` runs a named query of the drive.
+- `sage query NAME` runs a named query of the wiki.
 - `sage sql 'SELECT ...'` for anything else, read-only.
-- `sage reason NAME ARGS` runs an operation of the drive's logic
-  (`.sage/logic`, listed by `sage drive`): conflicts between requirements,
+- `sage reason NAME ARGS` runs an operation of the wiki's logic
+  (`.sage/logic`, listed by `sage wiki`): conflicts between requirements,
   the decision a policy makes, the tests a change breaks. `sage reason
   'GOAL'` asks Prolog directly over the records (`record/2`, `field/3`,
   `link/2`). The first call fetches the engine, `sage-reason` with the
@@ -227,22 +229,21 @@ ignored silently, so guessing the grammar fails quietly.
   `--set profiles=wetten` writes a string; `--set 'n="2"'` keeps a string.
 - After editing records, `sage check [PATHS]` is the gate: fix its errors
   before calling the work done (`--strict` also fails on warnings). In a
-  drive with logic checks, `sage check --logic` adds them; each finding
+  wiki with logic checks, `sage check --logic` adds them; each finding
   names its sources and often a counterexample and a question to put to the
   user.
 - `sage render` writes the pages, rendered for reading, to `dist/`;
-  `--html` writes them as a browsable wiki of HTML pages instead
+  `--html` writes them as a browsable site of HTML pages instead
   (`dist/index.html`); `sage serve` serves it on 127.0.0.1 and re-renders it
-  on every edit, until stopped. `--theme wisepaper` (or `wiki: {theme:
-  wisepaper}` in `drive.yaml`) shows it in Wise Paper; `sage` is the
-  default. `sage serve --mcp` also answers MCP at `/mcp` for retrieval
-  (`search`, `list`, `types`, `fetch`, `related`, each result with the url of its page),
-  looking at the drive only when a request comes;
+  on every edit, until stopped. `sage serve --mcp` also answers MCP at `/mcp` for retrieval
+  (`search`, `list`, `types`, `fetch`, `related`, each result with the url of its page;
+  `fetch` gives text rendered, and as written with `source: true`),
+  looking at the wiki only when a request comes;
   `--bind 0.0.0.0` and `--public-url` serve it from a container, and
   `SAGE_MCP_TOKEN` sets the bearer token `/mcp` requires. Over a folder of
-  drives, `drives` lists them, search takes `drives` to scope a question,
-  `/mcp/<id>+<id>` is a connection to those drives alone, and `--drives`
-  (or `SAGE_DRIVES`) limits the server itself.
+  wikis, `drives` lists them, search takes `drives` to scope a question,
+  `/mcp/<id>+<id>` is a connection to those wikis alone, and `--wikis`
+  (or `SAGE_WIKIS`) limits the server itself.
 
 A `notes` list in the output says what the command could not do or what is
 left, such as the required fields a new record still lacks as `--set` flags;

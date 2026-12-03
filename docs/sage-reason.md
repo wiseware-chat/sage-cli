@@ -1,6 +1,6 @@
 # sage-reason
 
-`sage-reason` runs Prolog over a drive. It answers questions that a search
+`sage-reason` runs Prolog over a wiki. It answers questions that a search
 or a query cannot: whether two requirements contradict each other, what a
 policy decides for a given case, which cases no rule decides, which tests a
 change request breaks. It reasons over the records themselves, so the logic
@@ -10,10 +10,10 @@ You use it through `sage`, with three commands:
 
 | Command | What it does |
 |---|---|
-| `sage reason GOAL` | answers a Prolog goal over the drive |
-| `sage reason NAME ARGS` | runs one of the drive's operations |
-| `sage check --logic` | adds the drive's logic checks to the gate |
-| `sage facts` | shows what Prolog sees of the drive |
+| `sage reason GOAL` | answers a Prolog goal over the wiki |
+| `sage reason NAME ARGS` | runs one of the wiki's operations |
+| `sage check --logic` | adds the wiki's logic checks to the gate |
+| `sage facts` | shows what Prolog sees of the wiki |
 
 `sage` hands these commands to `sage-reason`, the binary beside it. Do not
 call `sage-reason` yourself; `sage` refreshes the index first and merges
@@ -35,14 +35,14 @@ logic findings with the rest of `sage check`.
   it.
 - **The Claude plugin** fetches it the first time your agent runs one of the
   commands above, into `~/.cache/sage/plugin`, and checks its SHA-256.
-- **By hand**, from the [release](https://github.com/wiseware-chat/sage-cli/releases/tag/v0.2.0-8e46831): unpack
+- **By hand**, from the [release](https://github.com/wiseware-chat/sage-cli/releases/tag/v0.2.0-317a4e3): unpack
   `sage-reason-<os>-<arch>.tar.gz` (`darwin-arm64`, `linux-amd64` or
   `linux-arm64`) into a folder of its own and link the `sage-reason` in it
   beside `sage`, or set `SAGE_REASON` to it. Keep the folder whole:
   `sage-reason` runs the engine beside it.
 
   ```sh
-  base=https://github.com/wiseware-chat/sage-cli/releases/download/v0.2.0-8e46831
+  base=https://github.com/wiseware-chat/sage-cli/releases/download/v0.2.0-317a4e3
   curl -fsSL -O "$base/sage-reason-darwin-arm64.tar.gz" -O "$base/SHA256SUMS"
   shasum -a 256 -c SHA256SUMS --ignore-missing
   mkdir -p ~/.local/lib/sage/reason && tar -xzf sage-reason-darwin-arm64.tar.gz -C ~/.local/lib/sage/reason
@@ -53,7 +53,7 @@ When it is missing, `sage reason` exits 2 and says where to get it.
 
 ## Asking
 
-Every record in the drive becomes facts:
+Every record in the wiki becomes facts:
 
 | Fact | What it holds |
 |---|---|
@@ -71,9 +71,9 @@ sage facts --record R7 --text      # what Prolog sees of one record
 
 Each answer binds the goal's variables. Numbers stay exact, however large.
 
-## The drive's logic
+## The wiki's logic
 
-A drive's logic lives in `.sage/logic/*.md`: the Prolog in each file's
+A wiki's logic lives in `.sage/logic/*.md`: the Prolog in each file's
 ```` ```prolog ```` blocks, loaded together with the facts. A file whose
 frontmatter has a `goal` is an operation named after the file:
 
@@ -92,7 +92,7 @@ change(Change, From, To) :- ...
 ````
 
 ```sh
-sage drive --text                  # lists the operations with their summaries
+sage wiki --text                  # lists the operations with their summaries
 sage reason diff CR-7 --text       # binds Change to 'CR-7' and prints every answer
 ```
 
@@ -135,13 +135,13 @@ one where two rules disagree.
 - `--fuel N` stops a query after N inferences (2e9), `--timeout SECONDS`
   (120) after that much time, and `--stack-limit SIZE` (2g) caps its memory.
   A rule that recurses forever is stopped, not left running.
-- Drive code is read one clause at a time. A clause that does not parse, or
+- Wiki code is read one clause at a time. A clause that does not parse, or
   that reaches for files, processes, the OS or the loader, is a `logic-load`
   finding at its line, and the rest still loads.
 - That refusal guards against mistakes, not against someone writing hostile
   logic. The boundary is [nono](https://nono.sh): when it is installed,
   Prolog runs in its sandbox, without network access and with write access
   only to a scratch folder that is removed afterwards. Install nono before
-  running logic from a drive you did not write.
+  running logic from a wiki you did not write.
 
 `sage reason --help` lists every option.

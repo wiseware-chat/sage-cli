@@ -1,9 +1,9 @@
 # sage
 
 `sage` answers questions about a folder of Markdown: notes, an Obsidian vault
-or a Sage drive. It keeps an index of every file in the folder and answers
+or a Sage wiki. It keeps an index of every file in the folder and answers
 from it: ranked full-text search over heading sections, the `[[wikilink]]`
-graph both ways, frontmatter as rows you can filter and sort, and in a drive
+graph both ways, frontmatter as rows you can filter and sort, and in a wiki
 the record types, rules and named queries its `.sage/` folder declares. It
 writes nothing to your folder except the records you ask it to create.
 
@@ -14,7 +14,7 @@ runs it for your agent; this page is for running it yourself.
 - [The full command reference](cli-reference.md): every command, option,
   finding and expression.
 - [sage-reason](sage-reason.md): `sage reason` and `sage check --logic`,
-  Prolog over a drive.
+  Prolog over a wiki.
 - [sage-eval](sage-eval.md): measure how well agents work with `sage`.
 
 ## Install
@@ -49,8 +49,8 @@ section comes with its heading, anchor, lines and size.
 
 `sage` works out the folder on its own: the nearest folder up from where you
 are that has `.sage/`, `.obsidian/` or `.wisedrive/`, else the current
-folder. `--drive DIR` names another folder, and in a folder of several drives
-`--drive ID` names one by its id.
+folder. `--wiki DIR` names another folder, and in a folder of several wikis
+`--wiki ID` names one by its id.
 
 ## Notes as data
 
@@ -65,27 +65,27 @@ sage sql 'SELECT path, title FROM documents ORDER BY path LIMIT 5'
 `--where` takes [CEL](cli-reference.md#selecting-records) over the record `r`;
 `sage sql` runs one read-only statement over the index.
 
-## Drives
+## Wikis
 
-A drive is a folder with `.sage/drive.yaml`. Its `.sage/` folder gives the
+A wiki is a folder with `.sage/wiki.yaml`. Its `.sage/` folder gives the
 notes a structure that `sage` holds them to, each declaration a small
 Markdown file:
 
 | In `.sage/` | What it declares |
 |---|---|
-| `drive.yaml`, `drive.md` | the drive's id and what it is for |
+| `wiki.yaml`, `wiki.md` | the wiki's id and what it is for |
 | `types/<type>/` | a kind of record: its JSON Schema, template and id scheme |
 | `folders/` | where each kind of record is filed |
 | `rules/` | what a correct record satisfies, in CEL |
 | `queries/` | lists you pull often, as tables |
 | `logic/` | Prolog over the records, for [sage-reason](sage-reason.md) |
 
-A `guide.md` at the drive's root says how the drive is meant to be worked.
-Start every session in a drive with:
+A `guide.md` at the wiki's root says how the wiki is meant to be worked.
+Start every session in a wiki with:
 
 ```sh
-sage drive --text            # the types and their required fields, queries, rules, the guide
-sage drives --text           # in a folder of drives: each drive with its id and summary
+sage wiki --text            # the types and their required fields, queries, rules, the guide
+sage wikis --text           # in a folder of wikis: each wiki with its id and summary
 ```
 
 Then:
@@ -94,40 +94,40 @@ Then:
 sage new ticket "Login fails" --set priority=3   # a record from the template, numbered and filed
 sage query open --text                            # a named query
 sage check --text                                 # the gate: schemas, references, filing, rules
-sage render --html                                # the drive as a wiki of HTML pages in dist/
-sage serve                                        # that wiki on 127.0.0.1, rebuilt on every edit
-sage serve --theme wisepaper                      # the wiki in Wise Paper (or wiki: {theme: wisepaper} in drive.yaml)
+sage render --html                                # the wiki as a site of HTML pages in dist/
+sage serve                                        # that site on 127.0.0.1, rebuilt on every edit
 sage serve --mcp                                  # and MCP at /mcp: search, list, types, fetch, related
 ```
 
 `sage check` is the gate after editing: it exits 1 on an error, and with
 `--strict` on a warning too.
 
-## The wiki and the MCP server
+## The site and the MCP server
 
-**The wiki.** `sage render --html` turns a drive into pages to read in a
+**The site.** `sage render --html` turns a wiki into pages to read in a
 browser: each note with its properties, its folder, its headings and what
 links to it, with a search and a page per type and per tag. `sage serve`
 serves them on your computer and renders again on every edit. Add `?hl=`
 and a word or phrase to a page's address to highlight it in yellow, as in
 `…/ranking.html?hl=title%20weight`.
 
-**The MCP server.** An agent can search a drive through MCP instead of the
+**The MCP server.** An agent can search a wiki through MCP instead of the
 command line:
 - `sage mcp` serves it over stdio. The plugin starts it for you.
-- `sage serve --mcp` serves it at `/mcp` beside the wiki.
+- `sage serve --mcp` serves it at `/mcp` beside the site.
 
 The tools:
-- `drives` lists the drives;
+- `drives` lists the wikis;
 - `search` finds sections;
-- `fetch` reads a document or a section;
+- `fetch` reads a document or a section, with its embeds and query tables
+  filled in (`source: true` gives the Markdown as written);
 - `related` follows links in or out.
 
 Each result links to its page, with the words that matched highlighted.
 
 **Scoping and remote use.**
-- `--drives a,b` or `SAGE_DRIVES` limits a server to those drives, and
-  `/mcp/<id>` limits one connection to one drive.
+- `--wikis a,b` or `SAGE_WIKIS` limits a server to those wikis, and
+  `/mcp/<id>` limits one connection to one wiki.
 - For a server others reach, such as in a container, see `serve` in
   [the command reference](cli-reference.md#serve):
   - `--bind 0.0.0.0` and `--public-url` serve it from a container.
@@ -147,12 +147,12 @@ Each result links to its page, with the words that matched highlighted.
 
 ## Where things live
 
-- The index: one SQLite database per drive in your cache folder
+- The index: one SQLite database per wiki in your cache folder
   (`~/Library/Caches/sage-index` on macOS, `~/.cache/sage-index` on Linux).
   `SAGE_INDEX_CACHE` moves it and `--db FILE` names the file. It is rebuilt
   from your files, so deleting it loses nothing; every command brings it up
   to date first, rereading only what changed.
-- Hidden folders, `node_modules`, `target`, `vendor` and a drive's `dist/` are
+- Hidden folders, `node_modules`, `target`, `vendor` and a wiki's `dist/` are
   not indexed.
 
 `sage --help` lists every command and option.

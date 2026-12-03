@@ -1,6 +1,6 @@
-# Sage drives: the format
+# Sage wikis: the format
 
-A drive is a folder with `.sage/drive.yaml`. Its records are Markdown files
+A wiki is a folder with `.sage/wiki.yaml`. Its records are Markdown files
 whose YAML frontmatter is the data; everything under `.sage/` declares what
 records there are, where they go and what must hold. Every declaration file
 is Markdown: only its frontmatter between `---` lines is read, the body is
@@ -9,38 +9,40 @@ so a declaration that "does nothing" usually has a key in the wrong place; the
 grammar below is exact.
 
 ```
-.sage/drive.yaml      name, id, workspace, ignore, constants, validity
-.sage/drive.md        summary and keywords (frontmatter)
+.sage/wiki.yaml      name, id, workspace, ignore, constants, validity
+.sage/wiki.md        summary and keywords (frontmatter)
 .sage/types/<type>/   type.md, schema.json, template.md
 .sage/folders/*.md    where records of a kind are filed
 .sage/rules/*.md      what must hold, as findings of `sage check`
 .sage/queries/*.md    named tables (`sage query`, `![[query/name]]`)
 .sage/relations/*.md  named record sets that rules and queries reuse
 .sage/lenses/*.md     notes the editor's sidebar keeps lit (query grammar)
-guide.md              at the drive root: how the drive is worked
+guide.md              at the wiki root: how the wiki is worked
 ```
 
 Hidden folders, `dist/`, `target/`, `node_modules/` and `vendor/` are not
-indexed. Drives do not nest. After any change to `.sage/`, run `sage check`:
+indexed. Wikis do not nest. After any change to `.sage/`, run `sage check`:
 every problem in a declaration is a `definition` error.
 
-## drive.yaml
+## wiki.yaml
 
-All keys are optional; an empty file makes a drive.
+All keys are optional; an empty file makes a wiki. An older wiki has
+`drive.yaml` and `drive.md` instead, with the same keys: leave them as they
+are unless the user asks to rename them, and then rename, never keep both.
 
 ```yaml
 name: Tickets                  # display name; default the folder name
-id: tickets                    # how other drives link here: [[tickets:TKT-001]]
-workspace: [../shared]         # more folders whose drives this drive's links reach
-ignore: [drafts/, "*.tmp"]     # gitignore-style; `!path` takes one back
+id: tickets                    # how other wikis link here: [[tickets:TKT-001]]
+workspace: [../shared]         # more folders whose wikis this wiki's links reach
+ignore: [drafts/, "*.tmp"]     # left out of search, MCP and the site; gitignore-style; `!path` takes one back
 constants: {terminal: [done, declined]}   # read in CEL as constants.terminal
 validity: {from: valid_from, to: valid_to} # keys --on DATE reads; inclusive, missing = open
 ```
 
-Drives beside each other in one parent folder form a workspace already;
+Wikis beside each other in one parent folder form a workspace already;
 `workspace` adds others, one way only.
 
-## drive.md and guide.md
+## wiki.md and guide.md
 
 ```markdown
 ---
@@ -49,10 +51,10 @@ keywords: [tickets, issues, roadmap]
 ---
 ```
 
-`sage drives` shows the summary, so an agent can pick the drive without
+`sage wikis` shows the summary, so an agent can pick the wiki without
 opening it. Without one, the first paragraph of `guide.md`, `home.md` or
-`README.md` serves. `guide.md` at the drive root is printed in full by
-`sage drive` as the drive's working instructions; write one for any drive
+`README.md` serves. `guide.md` at the wiki root is printed in full by
+`sage wiki` as the wiki's working instructions; write one for any wiki
 others will work in.
 
 ## Types: `.sage/types/<type>/`
@@ -249,7 +251,7 @@ columns on one line. `card` names its parts instead, each a field (or
 
 `text: body` is the first paragraph of the record's text, past headings,
 lists and embeds, with its links as their labels; a card cuts it to three
-lines. A badge carries `data-field` and `data-value`, for a drive's own style. In
+lines. A badge carries `data-field` and `data-value`, for a wiki's own style. In
 a card and in a query's table, values show as in a record's properties:
 wikilinks, and the bare values of a `recordRef` field, link to their records.
 
@@ -286,7 +288,7 @@ presentation:
 ```
 
 saved as `.sage/queries/board.md`, and a page that shows it, anywhere in the
-drive (`boards/tickets.md`):
+wiki (`boards/tickets.md`):
 
 ```markdown
 # Tickets
@@ -299,10 +301,10 @@ A board per person: `![[query/board?assignee={r.id}]]` in the person type's
 `![[query/board?milestone={r.id}]]`.
 
 `columns` still decides what `sage query board` prints and what `order_by`
-can sort by; `card` decides what the board shows. Only the HTML wiki draws
+can sort by; `card` decides what the board shows. Only the HTML site draws
 boards: `sage serve` (redrawn as records change) and `sage render --html`.
 `sage query` prints the rows as a table, and plain `sage render` leaves the
-board as HTML in its Markdown. In the wiki a page with a board spans the
+board as HTML in its Markdown. In the site a page with a board spans the
 window, swimlanes fold, and a card opens the record in a dialog whose
 address is the page's with the record's id, `boards/tickets#T-12`. Moving a
 card is changing the record's field.
@@ -321,7 +323,7 @@ id, the file stem, takes letters, digits and `_` only.
 
 ## Logic: `.sage/logic/*.md`
 
-The drive's Prolog, which `sage reason` and `sage check --logic` run
+The wiki's Prolog, which `sage reason` and `sage check --logic` run
 (SWI-Prolog). Each file's ```` ```prolog ```` blocks are loaded together, in
 file-name order. With frontmatter, a file is an operation named after it:
 
@@ -388,8 +390,8 @@ matters.
 - `[[Name]]`, `[[folder/Name]]`, `[[Name#Heading]]`, `[[Name|label]]`;
   a name is a path, file stem, id, alias or title.
 - `![[Name]]` and `![[Name#Heading]]` embed a page or a section.
-- `[[drive-id:Name#Heading]]` links into another drive of the workspace,
-  by the id `sage drive` lists for it.
+- `[[wiki-id:Name#Heading]]` links into another wiki of the workspace,
+  by the id `sage wiki` lists for it.
 - Anchors are GitHub-style: `## Fix the login` is `#fix-the-login`.
 - In frontmatter, a quoted `"[[X]]"` is a link; a bare id in a `recordRef`
   field is a reference too.
@@ -404,17 +406,17 @@ matters.
 | `id-mismatch` | the id lacks the type's prefix |
 | `filename-mismatch` | the file name breaks the type's `filename` |
 | `placement` | the record belongs in another folder (`check` names it) |
-| `catalog` | a `type` the drive does not declare |
+| `catalog` | a `type` the wiki does not declare |
 | `duplicate-id` | two records share an id |
 | `broken-link`, `broken-anchor` | a link or `#heading` resolves to nothing |
 | `embed-dangling`, `embed-cycle`, `embed-invalid` | an embed or query embed fails |
 | `orphan`, `outside-index` | information only |
 | a rule's name | that rule, at its severity |
-| `logic:NAME`, `logic-load` | with `--logic`: a logic check's answers; drive code that did not load |
+| `logic:NAME`, `logic-load` | with `--logic`: a logic check's answers; wiki code that did not load |
 
-## Working a drive
+## Working a wiki
 
-1. `sage drive`, and read `guide.md` if it prints one.
+1. `sage wiki`, and read `guide.md` if it prints one.
 2. New record: `sage new <type> "Title" --set key=value`. It picks the id,
    folder and file name and lists what is still missing. Prefer it to
    writing the file by hand.

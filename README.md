@@ -6,7 +6,7 @@ Code, the Claude desktop app, Cowork) and ChatGPT (Codex in the desktop app
 and the Codex CLI). Point it at a folder of Markdown (notes, an Obsidian
 vault, a Sage drive) and the agent can search it, follow its links, query
 its frontmatter as data and check it, with every answer as JSON. The current
-release is `v0.2.0-8e46831`.
+release is `v0.2.0-317a4e3`.
 
 `sage` runs on **macOS (Apple silicon) and Linux** (x86_64 and arm64). Windows
 is not supported yet; under WSL, the Linux build works.
@@ -279,7 +279,7 @@ the one-line installer, `SAGE_CLI=~/.local/bin/sage` skips the download.
 
 The plugin also starts `sage mcp`, an MCP server over the folder the agent
 works in: `search` finds sections, `fetch` reads a document or one of its
-sections, and `related` follows a document's links, fields and tags. In a
+sections, rendered (`source: true` gives the Markdown as written), and `related` follows a document's links, fields and tags. In a
 folder of drives they cover every drive, and each result names its drive;
 `drives` says what each holds, so that a search can name the ones to look
 in. `SAGE_DRIVES=hr,policies` in the environment the agent starts in limits
@@ -350,7 +350,7 @@ which `xattr -d com.apple.quarantine sage-darwin-arm64` releases.
 ## The binaries on their own
 
 ```sh
-base=https://github.com/wiseware-chat/sage-cli/releases/download/v0.2.0-8e46831
+base=https://github.com/wiseware-chat/sage-cli/releases/download/v0.2.0-317a4e3
 curl -fsSL -O "$base/sage-darwin-arm64" -O "$base/SHA256SUMS"
 shasum -a 256 -c SHA256SUMS --ignore-missing
 chmod +x sage-darwin-arm64 && mv sage-darwin-arm64 ~/.local/bin/sage
