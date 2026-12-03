@@ -271,6 +271,8 @@ It prints a line per render.
 | `--watch` | With `--mcp`, keep the look every second and the page reloads |
 | `--public-url URL` | The URL the pages are reached at from outside, as behind a proxy; MCP results link under it |
 | `--wikis a,b` | MCP answers only for these wikis, by id; `SAGE_WIKIS` is the same |
+| `--report-command CMD` | Offer agents `report_issue`, and run CMD on each report (below); `SAGE_REPORT_COMMAND` is the same |
+| `--portal-identity` | Behind an AgentSpaces portal: add the signed-in user's id to reports (below) |
 
 **With `--mcp`:**
 - **Looking at the wiki.** The server looks at the wiki when a request
@@ -286,6 +288,37 @@ It prints a line per render.
   authenticates in front of a server others can reach.
 - **Browsers.** On 127.0.0.1, `/mcp` refuses requests from web pages other
   than local ones.
+
+**Reports from agents.** With `--report-command` (or `SAGE_REPORT_COMMAND`),
+agents get one more tool, `report_issue`, to say that a tool or a document
+gave them trouble. Sage runs the command in the shell once per report, for
+instance to file an issue:
+
+```sh
+sage serve --mcp --report-command 'gh issue create --repo acme/wiki --title "$SAGE_REPORT_TITLE" --body "$SAGE_REPORT_BODY"'
+```
+
+- **What it gets.** The report as JSON on stdin (`title`, `details`, `kind`,
+  `tool`, `id`, `drives`, `user`, `sage`, `platform`, and `body`, all of it as Markdown), and
+  `SAGE_REPORT_TITLE`, `SAGE_REPORT_BODY` and `SAGE_REPORT_KIND` in its
+  environment. Quote them in the command, as above. The text is an
+  agent's: treat it as untrusted. `SAGE_MCP_TOKEN` is not passed on.
+- **The version.** `sage` is what `sage --version` prints (version, commit
+  and date of the build, `+` when it had uncommitted changes), also in
+  `SAGE_REPORT_VERSION`; `platform` is the server's, as `linux-x86_64`.
+- **Who reported it.** With `--portal-identity`, a report carries the id of
+  the user the AgentSpaces portal in front signed in, under `user` (`id` and
+  `kind`), in `body` and as `SAGE_REPORT_USER`; a request without an identity
+  is reported without one. The id is the portal's: no name or email address.
+  Sage believes the `x-agentspaces-identity` header, so use this only where
+  the portal is the one way to reach Sage. It names the reporter; it does not
+  decide who may report.
+- **What the agent gets.** What the command prints, such as the issue's URL,
+  at most 2,000 bytes. When the command fails or takes more than 30 seconds,
+  the agent hears only that; its errors go to Sage's stderr.
+- **Where it is set.** Only there: a wiki's own files cannot name a command.
+- **Who can report.** Anyone who can reach `/mcp`, as often as they like: set
+  `SAGE_MCP_TOKEN` on a server others reach.
 
 ### `mcp`
 
@@ -306,6 +339,7 @@ The tools, the same over `serve --mcp`:
 | `types` | Each record type (or `type`) with its document count and fields: what the schema declares (JSON type, required, allowed values, `ref`, `format`) and what the documents use (how many have each, its values with counts when it takes at most 12 short ones, else how many distinct) |
 | `fetch` | A document, or one section when the id ends in `#anchor`, as Markdown with its frontmatter and tags; a document longer than about 24,000 characters comes cut, with its outline |
 | `related` | With `direction: in`, the documents that link to it; with `out`, those it links to and dangling links as written; without, every related document ranked, with the reasons |
+| `report_issue` | Only with `--report-command`: passes on an issue, with `title`, `details`, and optionally `kind` (`bug`, `content` or `feedback`), `tool` and `id`; returns what the command printed under `answer` |
 
 **A result:**
 - `id` says where it is (`notes/N-4-search-ranking#decision`, with the

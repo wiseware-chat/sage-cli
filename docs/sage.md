@@ -121,7 +121,9 @@ The tools:
 - `search` finds sections;
 - `fetch` reads a document or a section, with its embeds and query tables
   filled in (`source: true` gives the Markdown as written);
-- `related` follows links in or out.
+- `related` follows links in or out;
+- `report_issue`, when the server has a report command, tells its maintainers
+  about a problem.
 
 Each result links to its page, with the words that matched highlighted.
 
@@ -133,6 +135,7 @@ Each result links to its page, with the words that matched highlighted.
   - `--bind 0.0.0.0` and `--public-url` serve it from a container.
   - `SAGE_MCP_TOKEN` guards `/mcp`; the pages stay open, so put a proxy
     that authenticates in front.
+  - `--report-command` sets what runs when an agent reports an issue.
 
 ## Output
 

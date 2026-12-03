@@ -1,5 +1,5 @@
 #!/bin/sh
-# Installs the sage CLI v0.2.0-317a4e3 from github.com/wiseware-chat/sage-cli into ~/.local/bin
+# Installs the sage CLI v0.2.0-72ae383 from github.com/wiseware-chat/sage-cli into ~/.local/bin
 # (SAGE_INSTALL_DIR chooses another folder) and, when Claude Code is on PATH,
 # adds the plugin's marketplace and installs the plugin. With Codex on PATH it
 # says how to add the plugin there.
@@ -16,7 +16,7 @@
 set -eu
 
 repo=wiseware-chat/sage-cli
-tag=v0.2.0-317a4e3
+tag=v0.2.0-72ae383
 dir=${SAGE_INSTALL_DIR:-${HOME:?HOME is not set}/.local/bin}
 
 say() { printf 'sage install: %s\n' "$*" >&2; }

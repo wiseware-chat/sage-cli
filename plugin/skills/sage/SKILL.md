@@ -243,7 +243,18 @@ ignored silently, so guessing the grammar fails quietly.
   `SAGE_MCP_TOKEN` sets the bearer token `/mcp` requires. Over a folder of
   wikis, `drives` lists them, search takes `drives` to scope a question,
   `/mcp/<id>+<id>` is a connection to those wikis alone, and `--wikis`
-  (or `SAGE_WIKIS`) limits the server itself.
+  (or `SAGE_WIKIS`) limits the server itself. `--report-command CMD` (or
+  `SAGE_REPORT_COMMAND`, for `sage mcp` too) offers agents `report_issue` and
+  runs CMD on each report, such as to file an issue; `--portal-identity` adds
+  the id of the user an AgentSpaces portal signed in, only where that portal
+  is the one way in.
+
+## Reporting problems
+
+If the Sage MCP server offers `report_issue`, use it as its description says.
+Without it, or if it fails, tell the user about the problem.
+
+## Output and exit codes
 
 A `notes` list in the output says what the command could not do or what is
 left, such as the required fields a new record still lacks as `--set` flags;
